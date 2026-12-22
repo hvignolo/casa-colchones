@@ -24,6 +24,39 @@ export interface Product {
   destacado?: boolean;
   /** Mostrar en la sección "Ofertas" de la web pública. */
   oferta?: boolean;
+  /** Características técnicas del fabricante (catálogo), para mostrar con íconos. */
+  ficha?: FichaTecnica;
+}
+
+/**
+ * Ficha técnica de un colchón o sommier, tal como la publica el fabricante.
+ * Todos los campos son opcionales: se cargan solo los datos que informa el catálogo.
+ */
+export interface FichaTecnica {
+  /** "Espuma", "Espuma aglomerada", "Resortes Bonnell", "Resortes Pocket". */
+  tecnologia?: string;
+  /** Densidad de la espuma en kg/m³ (p. ej. 27 = "Densidad espuma 27"). */
+  densidad?: number;
+  /** Peso máximo recomendado por lado, en kg. */
+  pesoPorLado?: number;
+  /** Altura del colchón, en cm. */
+  alturaColchon?: number;
+  /** Altura del conjunto con la base del fabricante, en cm (no se carga en sommiers con box de otra marca). */
+  alturaConjunto?: number;
+  /** "Euro pillow", "Euro pillow top", "Doble pillow top". */
+  pillow?: string;
+  /** Tela anti ácaros. */
+  antiAcaros?: boolean;
+  /** Capa de espuma viscoelástica. */
+  viscoelastica?: boolean;
+  /** Garantía del fabricante, en texto ("2 años", "6 meses"). */
+  garantia?: string;
+  /** Medidas en que se fabrica el modelo (ancho x largo, en cm). */
+  medidasDisponibles?: string[];
+  /** Colores de tela disponibles. */
+  colores?: string[];
+  /** De dónde salen los datos. */
+  fuente?: string;
 }
 
 // Interfaz para los datos de la tienda
