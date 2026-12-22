@@ -19,7 +19,7 @@ PRODUCTS = json.load(open(sys.argv[1]))          # productos actuales de Firesto
 OUT = sys.argv[2]
 TARJETA = 1.4
 MARCA = "Super Espuma"
-FUENTE = "Catálogo Superspuma Argentina 2026 + Lista mayorista Posadas nov-2026"
+FUENTE = "Catálogo Superspuma Argentina 2026 + Lista mayorista Posadas nov-2026 + web Superspuma (dic-2026, prevalece)"
 
 by_code = {p["codigo"]: p for p in PRODUCTS}
 next_id = max(p["id"] for p in PRODUCTS) + 1
@@ -67,26 +67,26 @@ M["HARMONY"] = dict(
     subtipo="Espuma Alta Densidad",
     detalles="Diseñado para brindar un descanso cómodo y saludable. Su espuma de buena densidad y tela anti ácaros acompañan cada noche con suavidad, frescura y el soporte ideal para dormir mejor.",
     ficha=dict(tecnologia="Espuma", densidad=27, pesoPorLado=100, alturaColchon=27, alturaConjunto=63,
-               antiAcaros=True, garantia="2 años", colores=["Gris", "Beige"],
+               antiAcaros=True, garantia="18 meses", colores=["Gris", "Beige"],
                medidasDisponibles=["140x190", "160x200", "200x200"]))
 M["SS30"] = dict(
     subtipo="Espuma de Altísima Densidad",
     detalles="Un descanso superior con mayor altura y confort. Su estructura de espuma de alta densidad junto al euro pillow brinda soporte firme y una sensación envolvente al descansar.",
-    ficha=dict(tecnologia="Espuma", densidad=30, pesoPorLado=110, pillow="Euro pillow top", alturaColchon=30,
-               alturaConjunto=60, antiAcaros=True, garantia="3 años",
+    ficha=dict(tecnologia="Espuma", densidad=30, pesoPorLado=100, pillow="Euro pillow top", alturaColchon=30,
+               alturaConjunto=58, antiAcaros=True, garantia="1 año",
                medidasDisponibles=["80x190", "100x190", "130x190", "140x190", "160x190", "160x200", "200x200"]))
 M["SUPER FIRME"] = dict(
     subtipo="Espuma de Altísima Densidad",
     detalles="Es la combinación perfecta entre firmeza y confort. Su estructura de alta densidad brinda un soporte sólido, mientras su pillow top aporta una capa extra de suavidad para un descanso equilibrado.",
-    # Altura: la lista dice 28 cm (código x028) y el catálogo 30 cm; se usa la de la lista.
-    ficha=dict(tecnologia="Espuma aglomerada alta densidad", pesoPorLado=150, pillow="Euro pillow top", alturaColchon=28,
-               alturaConjunto=58, antiAcaros=True, garantia="4 años", tejido="Punto",
+    # Altura: la lista dice 28 cm (código x028); catálogo y web publican 30 cm (conjunto 58) -> se usa 30.
+    ficha=dict(tecnologia="Espuma aglomerada alta densidad", pesoPorLado=150, pillow="Euro pillow top", alturaColchon=30,
+               alturaConjunto=58, antiAcaros=True, garantia="2 años", tejido="Punto",
                medidasDisponibles=["80x190", "100x190", "130x190", "140x190", "160x190"]))
 M["TITANIUM"] = dict(
     subtipo="Resortes Tradicionales",
     detalles="La resistencia de los resortes Bonell combinada con confort y frescura. Su tela anti ácaros y estructura reforzada brindan soporte y durabilidad para un descanso seguro.",
-    ficha=dict(tecnologia="Resortes Bonnell", pesoPorLado=120, alturaColchon=29, alturaConjunto=65,
-               antiAcaros=True, garantia="2 años", colores=["Azul", "Rojo", "Gris"],
+    ficha=dict(tecnologia="Resortes Bonnell", pesoPorLado=90, alturaColchon=29, alturaConjunto=66,
+               antiAcaros=True, garantia="1 año", colores=["Azul", "Rojo", "Gris"],
                medidasDisponibles=["140x190"]))
 M["IMPULSE"] = dict(
     subtipo="Resortes Tradicionales",
@@ -151,6 +151,12 @@ IMG = {  # imágenes genéricas ya usadas en la base (se reemplazan desde el pan
     "SOMMIERS": "https://images.unsplash.com/photo-1505693314120-0d443641fde1?w=500&h=400&fit=crop",
 }
 
+# Fotos reales por modelo (recortadas de la web de Superspuma; viven en public/productos/superespuma/)
+FOTOS_BASE = "https://hvignolo.github.io/casa-colchones/productos/superespuma/"
+FOTO = {"NILO PILLOW": "nilo", "HARMONY": "harmony", "SS30": "ss30", "SUPER FIRME": "superfirme", "TITANIUM": "titanium"}
+def foto(modelo, tipo):
+    return f"{FOTOS_BASE}{FOTO[modelo]}.jpg" if modelo in FOTO else IMG[tipo]
+
 def r2(x): return round(x + 1e-9, 2)
 def slug(s): return "".join(ch for ch in s.upper() if ch.isalnum())
 def medida_tag(w, l):
@@ -168,7 +174,7 @@ for modelo, w, l, lista in LISTA:
     ficha = dict(info["ficha"], fuente=FUENTE)
     col = dict(id=next_id, codigo=codigo, nombre=f"{nombre_base} {tag}", medidas=medidas, tipo="COLCHONES",
                subtipo=info["subtipo"], precioContado=contado, precioTarjeta=r2(contado * TARJETA),
-               detalles=info["detalles"], image=IMG["COLCHONES"], marca=MARCA, stock=0, minStock=0, ficha=ficha)
+               detalles=info["detalles"], image=foto(modelo, "COLCHONES"), marca=MARCA, stock=0, minStock=0, ficha=ficha)
     next_id += 1
     out.append(col)
 
@@ -185,7 +191,7 @@ for modelo, w, l, lista in LISTA:
     out.append(dict(id=next_id, codigo=f"SOM-{codigo}", nombre=f"Sommier {col['nombre']}", medidas=medidas,
                     tipo="SOMMIERS", subtipo=info["subtipo"], precioContado=total, precioTarjeta=r2(total * TARJETA),
                     detalles=f"Sommier completo con colchón {col['nombre']} (Super Espuma) y {cant} (Reposar) incluido.",
-                    image=IMG["SOMMIERS"], marca=MARCA, stock=0, minStock=0, componentes=[codigo] + boxes, ficha=sficha))
+                    image=foto(modelo, "SOMMIERS"), marca=MARCA, stock=0, minStock=0, componentes=[codigo] + boxes, ficha=sficha))
     next_id += 1
 
 codes = [p["codigo"] for p in out]
