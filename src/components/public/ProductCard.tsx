@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Heart, Eye, ShoppingCart } from 'lucide-react';
+import { ArrowUpRight, BedDouble } from 'lucide-react';
 import { Product } from '../../types';
+import { cashSavingPct, formatARS, typeLabel } from './storefront';
 
 interface ProductCardProps {
   product: Product;
   onClick?: (product: Product) => void;
-  variant?: 'featured' | 'catalog';
+  variant?: 'featured' | 'catalog' | 'offer';
   className?: string;
 }
 
@@ -14,142 +15,77 @@ const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onClick,
   variant = 'catalog',
-  className = ''
+  className = '',
 }) => {
-  const formatPrice = (price: number) => {
-    return price.toLocaleString('es-AR', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  };
-
-  const handleCardClick = () => {
-    if (onClick) {
-      onClick(product);
-    }
-  };
-
-  const cardSizeClasses = variant === 'featured'
-    ? 'h-auto'
-    : 'h-full';
+  const [imgFailed, setImgFailed] = useState(false);
+  const saving = cashSavingPct(product);
+  const showSaving = variant === 'offer' || product.oferta;
 
   return (
-    <div className={`group ${className}`}>
-      <div className={`bg-white rounded-2xl shadow-card hover:shadow-card-hover transition-all duration-300 overflow-hidden transform group-hover:-translate-y-1 sm:group-hover:-translate-y-2 ${cardSizeClasses}`}>
-        {/* Product Image */}
-        <div className="relative overflow-hidden">
-          <img
-            src={product.image}
-            alt={product.nombre}
-            className="w-full h-40 sm:h-48 md:h-56 object-cover group-hover:scale-105 transition-transform duration-500"
-          />
-
-          {/* Overlay with actions */}
-          <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <div className="absolute top-4 right-4 flex flex-col gap-2">
-              <button className="bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors transform hover:scale-110">
-                <Heart className="w-4 h-4 text-gray-600 hover:text-red-500" />
-              </button>
-              <Link
-                to={`/product/${product.id}`}
-                className="bg-white/90 backdrop-blur-sm p-2 rounded-full hover:bg-white transition-colors transform hover:scale-110"
-              >
-                <Eye className="w-4 h-4 text-gray-600 hover:text-primary" />
-              </Link>
+    <article className={`group h-full ${className}`}>
+      <Link
+        to={`/product/${product.id}`}
+        onClick={() => onClick?.(product)}
+        className="flex h-full flex-col rounded-[28px] bg-white p-3 shadow-soft ring-1 ring-sage-900/5 transition duration-300 hover:-translate-y-1 hover:shadow-soft-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-600"
+      >
+        {/* Imagen */}
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-white ring-1 ring-inset ring-sage-100">
+          {product.image && !imgFailed ? (
+            <img
+              src={product.image}
+              alt={`${typeLabel(product.tipo)} ${product.nombre}`}
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-contain p-2 transition duration-700 group-hover:scale-[1.04]"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-sage-100 text-sage-300">
+              <BedDouble className="h-14 w-14" strokeWidth={1.25} />
             </div>
-          </div>
-
-          {/* Product Type Badge */}
-          <div className="absolute top-4 left-4">
-            <span className="bg-gradient-primary text-white px-3 py-1 rounded-full text-xs font-medium">
-              {product.tipo}
+          )}
+          <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2.5 py-1 text-sm font-medium text-ink backdrop-blur">
+            {typeLabel(product.tipo)}
+          </span>
+          {showSaving && saving > 0 && (
+            <span className="absolute right-3 top-3 rounded-md bg-honey-400 px-2.5 py-1 text-sm font-semibold text-ink">
+              −{saving}% contado
             </span>
-          </div>
-
-          {/* Discount Badge (if applicable) */}
-          {product.precioTarjeta > product.precioContado && (
-            <div className="absolute top-4 left-4 mt-8">
-              <span className="bg-red-500 text-white px-2 py-1 rounded-full text-xs font-medium">
-                Descuento Contado
-              </span>
-            </div>
           )}
         </div>
 
-        {/* Product Info */}
-        <div className="p-4 sm:p-6">
-          {/* Rating */}
-          <div className="flex items-center mb-2">
-            <div className="flex text-yellow-400">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-3 h-3 sm:w-4 sm:h-4 fill-current" />
-              ))}
-            </div>
-            <span className="text-xs sm:text-sm text-gray-500 ml-2">(4.8)</span>
-          </div>
-
-          {/* Product Name */}
-          <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-2 group-hover:text-primary transition-colors line-clamp-2">
+        {/* Info */}
+        <div className="flex flex-1 flex-col px-2 pb-2 pt-4">
+          <p className="text-sm font-medium text-sage-600">{product.subtipo}</p>
+          <h3 className="mt-1 font-display text-xl font-semibold leading-snug text-ink line-clamp-2">
             {product.nombre}
           </h3>
+          <p className="mt-1 text-base text-ink-soft tabular">
+            {product.medidas}
+            {product.medidas && !/cm/i.test(product.medidas) ? ' cm' : ''}
+          </p>
 
-          {/* Product Details */}
-          <div className="space-y-1 mb-3">
-            <p className="text-gray-600 text-xs sm:text-sm">
-              <span className="font-medium">Medidas:</span> {product.medidas}
-            </p>
-            <p className="text-gray-600 text-xs sm:text-sm">
-              <span className="font-medium">Tipo:</span> {product.subtipo}
-            </p>
-            <p className="text-gray-600 text-xs sm:text-sm">
-              <span className="font-medium">Marca:</span> {product.marca}
-            </p>
-          </div>
-
-          {/* Pricing */}
-          <div className="mb-4">
-            <div className="flex flex-col gap-1 mb-2 items-start">
-              <div>
-                <span className="text-lg sm:text-2xl font-bold text-gray-900">
-                  ${formatPrice(product.precioContado)}
-                </span>
-                <span className="text-xs sm:text-sm text-gray-500 ml-1">contado</span>
-              </div>
-              {product.precioTarjeta !== product.precioContado && (
-                <div className="text-left">
-                  <div className="text-xs text-gray-500">o en cuotas</div>
-                  <div className="text-sm sm:text-lg font-semibold text-primary">
-                    ${formatPrice(product.precioTarjeta)}
-                  </div>
-                </div>
+          <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+            <div>
+              <p className="font-display text-2xl font-semibold tracking-tight text-ink tabular">
+                {formatARS(product.precioContado)}
+                <span className="ml-1 text-sm font-normal tracking-normal text-ink-soft">contado</span>
+              </p>
+              {product.precioTarjeta > product.precioContado && (
+                <p className="mt-0.5 text-base text-ink-soft tabular">
+                  {formatARS(product.precioTarjeta)} con tarjeta
+                </p>
               )}
             </div>
-
-            {/* Installment info */}
-            <div className="text-xs text-gray-500">
-              12 cuotas de ${formatPrice(product.precioTarjeta / 12)} sin interés
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-2">
-            <Link
-              to={`/product/${product.id}`}
-              className="flex-1 bg-gradient-primary text-white text-center py-2 sm:py-3 rounded-full font-medium hover:shadow-lg transition-all duration-300 text-sm sm:text-base"
+            <span
+              aria-hidden
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sage-600 text-white transition duration-300 group-hover:bg-honey-400 group-hover:text-ink group-active:scale-95"
             >
-              Ver Detalles
-            </Link>
-            <button
-              onClick={handleCardClick}
-              className="bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 sm:p-3 rounded-full transition-colors"
-              title="Agregar a favoritos"
-            >
-              <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
+              <ArrowUpRight className="h-5 w-5" strokeWidth={1.75} />
+            </span>
           </div>
         </div>
-      </div>
-    </div>
+      </Link>
+    </article>
   );
 };
 

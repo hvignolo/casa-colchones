@@ -20,6 +20,10 @@ export interface Product {
    * cada componente (un código repetido suma su precio varias veces, p. ej. 2 boxes).
    */
   componentes?: string[];
+  /** Mostrar en la sección "Los más elegidos" de la web pública. */
+  destacado?: boolean;
+  /** Mostrar en la sección "Ofertas" de la web pública. */
+  oferta?: boolean;
 }
 
 // Interfaz para los datos de la tienda

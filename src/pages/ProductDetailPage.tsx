@@ -1,81 +1,107 @@
-
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  Star,
-  Heart,
-  Share2,
-  Phone,
-  Truck,
-  Shield,
-  CreditCard,
+  ArrowRight,
+  Banknote,
+  BedDouble,
   Check,
-  Search
+  ChevronRight,
+  CreditCard,
+  MapPin,
+  MessageCircle,
+  Minus,
+  Plus,
+  SearchX,
+  Share2,
 } from 'lucide-react';
 import { useProducts } from '../contexts/ProductContext';
+import { useStore } from '../contexts/StoreContext';
 import ProductCard from '../components/public/ProductCard';
+import { cashSavingPct, formatARS, typeLabel, whatsappLink } from '../components/public/storefront';
+
+const PLURALS: Record<string, string> = {
+  COLCHONES: 'colchones',
+  SOMMIERS: 'sommiers',
+  RESPALDOS: 'respaldos',
+  ALMOHADAS: 'almohadas',
+  OTROS: 'accesorios',
+};
 
 const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { products } = useProducts();
+  const { products, loading } = useProducts();
+  const { storeData } = useStore();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
+  const [shareMsg, setShareMsg] = useState('');
 
-  // Find the product
-  const product = useMemo(() => {
-    return products.find(p => p.id === parseInt(id || '0'));
-  }, [id, products]);
+  const product = useMemo(() => products.find((p) => p.id === parseInt(id || '0')), [id, products]);
 
-  // Get related products (same type, different products)
+  // Al cambiar de producto (p. ej. desde "relacionados") reiniciar la vista
+  useEffect(() => {
+    setSelectedImageIndex(0);
+    setQuantity(1);
+  }, [id]);
+
+  const images = useMemo(() => {
+    if (!product) return [];
+    return Array.from(new Set([product.image, ...(product.images || [])].filter(Boolean)));
+  }, [product]);
+
+  // Componentes de un sommier (colchón + base/s)
+  const components = useMemo(() => {
+    if (!product?.componentes?.length) return [];
+    const counts = new Map<string, number>();
+    product.componentes.forEach((c) => counts.set(c, (counts.get(c) || 0) + 1));
+    return Array.from(counts.entries()).map(([codigo, qty]) => ({
+      codigo,
+      qty,
+      item: products.find((p) => p.codigo === codigo),
+    }));
+  }, [product, products]);
+
+  // Relacionados: mismo tipo, priorizando la misma línea (subtipo)
   const relatedProducts = useMemo(() => {
     if (!product) return [];
     return products
-      .filter(p => p.tipo === product.tipo && p.id !== product.id)
+      .filter((p) => p.tipo === product.tipo && p.id !== product.id)
+      .sort((a, b) => Number(b.subtipo === product.subtipo) - Number(a.subtipo === product.subtipo))
       .slice(0, 4);
   }, [product, products]);
 
-  const formatPrice = (price: number) => {
-    return price.toLocaleString('es-AR', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  };
-
   if (!product) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-        <div className="max-w-md w-full text-center">
-          <div className="mb-8">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-orange-100 rounded-full mb-4">
-              <Search className="w-10 h-10 text-orange-600" />
-            </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">
-              Producto no encontrado
-            </h1>
-            <p className="text-gray-600 mb-6">
-              El producto que buscas no existe o ha sido eliminado.
-            </p>
-            <p className="text-sm text-gray-500">
-              Código de producto: {id}
-            </p>
+    if (loading) {
+      return (
+        <div className="mx-auto grid max-w-site animate-pulse gap-12 px-5 py-12 sm:px-8 lg:grid-cols-2">
+          <div className="aspect-square rounded-[32px] bg-sage-100" />
+          <div className="space-y-4 pt-4">
+            <div className="h-4 w-1/4 rounded bg-sage-100" />
+            <div className="h-10 w-3/4 rounded bg-sage-100" />
+            <div className="h-40 rounded-[28px] bg-sage-100" />
           </div>
-
-          <div className="space-y-3">
+        </div>
+      );
+    }
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center px-5 py-20">
+        <div className="w-full max-w-md rounded-[28px] bg-white px-8 py-14 text-center shadow-soft">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sage-100 text-sage-600">
+            <SearchX className="h-7 w-7" strokeWidth={1.5} />
+          </span>
+          <h1 className="mt-5 text-2xl font-semibold text-ink">No encontramos este producto</h1>
+          <p className="mt-2 text-base text-ink-soft">Puede que ya no esté en el catálogo o que el link esté incompleto.</p>
+          <div className="mt-8 flex flex-col gap-3">
             <Link
               to="/products"
-              className="inline-flex items-center justify-center w-full bg-gradient-primary text-white px-6 py-3 rounded-full font-medium hover:shadow-lg transition-all"
+              className="rounded-full bg-sage-600 px-6 py-3.5 text-base font-semibold text-white transition hover:bg-sage-700 active:scale-[0.98]"
             >
-              <Search className="w-5 h-5 mr-2" />
-              Ver Todos los Productos
+              Ver el catálogo
             </Link>
-            <Link
-              to="/"
-              className="inline-flex items-center justify-center w-full bg-white text-primary border-2 border-primary px-6 py-3 rounded-full font-medium hover:bg-primary hover:text-white transition-all"
-            >
-              <ArrowLeft className="w-5 h-5 mr-2" />
-              Volver al Inicio
+            <Link to="/" className="rounded-full px-6 py-3 text-base font-medium text-sage-700 hover:bg-sage-100">
+              Volver al inicio
             </Link>
           </div>
         </div>
@@ -83,294 +109,314 @@ const ProductDetailPage: React.FC = () => {
     );
   }
 
-  // Mock images array (in real app, product would have multiple images)
-  const productImages = [
-    product.image,
-    product.image, // Duplicate for demo
-    product.image,
-  ];
+  const saving = cashSavingPct(product);
+  const savingAmount = (product.precioTarjeta - product.precioContado) * quantity;
+  const currentImage = images[selectedImageIndex];
 
-  const handleContactClick = () => {
-    // Aquí podrías abrir un modal de contacto o redirigir a WhatsApp
-    window.open('https://wa.me/5491123456789?text=Hola, me interesa el producto: ' + product.nombre, '_blank');
+  const waMessage = [
+    `Hola! Me interesa este producto:`,
+    `• ${typeLabel(product.tipo)} ${product.nombre} (${product.medidas})`,
+    `• Código: ${product.codigo}`,
+    `• Cantidad: ${quantity}`,
+    `• Precio contado: ${formatARS(product.precioContado * quantity)}`,
+    `¿Tienen disponibilidad?`,
+  ].join('\n');
+  const waUrl = whatsappLink(storeData.phone, waMessage);
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.nombre, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setShareMsg('Link copiado');
+        window.setTimeout(() => setShareMsg(''), 2000);
+      }
+    } catch {
+      /* el usuario canceló el diálogo de compartir */
+    }
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Breadcrumb */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4">
-          <nav className="flex items-center space-x-2 text-sm">
-            <Link to="/" className="text-gray-500 hover:text-primary">Inicio</Link>
-            <span className="text-gray-400">/</span>
-            <Link to="/products" className="text-gray-500 hover:text-primary">Productos</Link>
-            <span className="text-gray-400">/</span>
-            <span className="text-gray-900 font-medium">{product.nombre}</span>
-          </nav>
-        </div>
-      </div>
+  const specs: [string, string][] = [
+    ['Medidas', product.medidas],
+    ['Línea', product.subtipo],
+    ['Marca', product.marca],
+    ['Código', product.codigo],
+  ];
 
-      <div className="mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8">
-        {/* Back Button */}
+  return (
+    <div className="pb-28 lg:pb-0">
+      {/* Migas */}
+      <div className="mx-auto flex max-w-site items-center justify-between gap-4 px-5 pt-8 sm:px-8">
+        <nav aria-label="Ruta" className="flex min-w-0 items-center gap-1.5 text-base text-ink-soft">
+          <Link to="/" className="hover:text-sage-700">Inicio</Link>
+          <ChevronRight className="h-4 w-4 shrink-0 opacity-50" />
+          <Link to={`/products?cat=${product.tipo}`} className="hover:text-sage-700">
+            {typeLabel(product.tipo)}
+          </Link>
+          <ChevronRight className="h-4 w-4 shrink-0 opacity-50" />
+          <span className="truncate font-medium text-ink">{product.nombre}</span>
+        </nav>
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center text-gray-600 hover:text-primary mb-8 transition-colors"
+          className="hidden shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-base font-medium text-sage-700 hover:bg-sage-100 sm:flex"
         >
-          <ArrowLeft className="w-5 h-5 mr-2" />
-          Volver
+          <ArrowLeft className="h-4 w-4" /> Volver
         </button>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Product Images */}
-          <div className="space-y-4">
-            {/* Main Image */}
-            <div className="aspect-square bg-white rounded-2xl shadow-card overflow-hidden">
-              <img
-                src={productImages[selectedImageIndex]}
-                alt={product.nombre}
-                className="w-full h-full object-cover"
-              />
-            </div>
-
-            {/* Thumbnail Images */}
-            <div className="flex space-x-4">
-              {productImages.map((image, index) => (
-                <button
-                  key={index}
-                  onClick={() => setSelectedImageIndex(index)}
-                  className={`w-20 h-20 rounded-xl overflow-hidden border-2 transition-all ${selectedImageIndex === index
-                      ? 'border-primary shadow-md'
-                      : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                >
-                  <img
-                    src={image}
-                    alt={`${product.nombre} ${index + 1}`}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Product Info */}
-          <div className="space-y-6">
-            {/* Header */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="bg-gradient-primary text-white px-3 py-1 rounded-full text-sm font-medium">
-                  {product.tipo}
-                </span>
-                <div className="flex items-center space-x-2">
-                  <button className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors">
-                    <Heart className="w-5 h-5 text-gray-600" />
-                  </button>
-                  <button className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors">
-                    <Share2 className="w-5 h-5 text-gray-600" />
-                  </button>
-                </div>
-              </div>
-
-              <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">
-                {product.nombre}
-              </h1>
-
-              {/* Rating */}
-              <div className="flex items-center mb-4">
-                <div className="flex text-yellow-400">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-5 h-5 fill-current" />
-                  ))}
-                </div>
-                <span className="text-gray-600 ml-2">(4.8) • 127 reseñas</span>
-              </div>
-            </div>
-
-            {/* Pricing */}
-            <div className="bg-white rounded-2xl shadow-card p-6">
-              <div className="space-y-4">
-                <div>
-                  <div className="flex items-baseline space-x-2 mb-2">
-                    <span className="text-3xl font-bold text-gray-900">
-                      ${formatPrice(product.precioContado)}
-                    </span>
-                    <span className="text-lg text-gray-500">contado</span>
-                  </div>
-                  <div className="text-green-600 font-medium">
-                    ¡Ahorrás ${formatPrice(product.precioTarjeta - product.precioContado)} pagando en efectivo!
-                  </div>
-                </div>
-
-                <div className="border-t pt-4">
-                  <div className="flex items-baseline space-x-2 mb-2">
-                    <span className="text-2xl font-bold text-primary">
-                      ${formatPrice(product.precioTarjeta)}
-                    </span>
-                    <span className="text-gray-500">en cuotas</span>
-                  </div>
-                  <div className="text-sm text-gray-600">
-                    12 cuotas de ${formatPrice(product.precioTarjeta / 12)} sin interés
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Quantity and Actions */}
-            <div className="bg-white rounded-2xl shadow-card p-6">
-              <div className="space-y-4">
-                {/* Quantity Selector */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Cantidad
-                  </label>
-                  <div className="flex items-center space-x-3">
-                    <button
-                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                      className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
-                    >
-                      -
-                    </button>
-                    <span className="text-lg font-medium w-8 text-center">{quantity}</span>
-                    <button
-                      onClick={() => setQuantity(quantity + 1)}
-                      className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="space-y-3">
-                  <button
-                    onClick={handleContactClick}
-                    className="w-full bg-gradient-primary text-white py-4 rounded-full font-semibold hover:shadow-lg transition-all duration-300 flex items-center justify-center"
-                  >
-                    <Phone className="w-5 h-5 mr-2" />
-                    Consultar Precio
-                  </button>
-
-                  <button
-                    onClick={handleContactClick}
-                    className="w-full bg-white border-2 border-primary text-primary py-4 rounded-full font-semibold hover:bg-primary hover:text-white transition-all duration-300"
-                  >
-                    Consultar Disponibilidad
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Benefits */}
-            <div className="bg-white rounded-2xl shadow-card p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Beneficios</h3>
-              <div className="space-y-3">
-                {[
-                  { icon: Truck, text: "Envío gratis en CABA y GBA" },
-                  { icon: Shield, text: "Garantía extendida de 5 años" },
-                  { icon: CreditCard, text: "12 cuotas sin interés" },
-                  { icon: Check, text: "Devolución gratuita en 30 días" }
-                ].map((benefit, index) => (
-                  <div key={index} className="flex items-center space-x-3">
-                    <benefit.icon className="w-5 h-5 text-primary" />
-                    <span className="text-gray-700">{benefit.text}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Product Details Tabs */}
-        <div className="mt-16">
-          <div className="bg-white rounded-2xl shadow-card overflow-hidden">
-            <div className="border-b border-gray-200">
-              <nav className="flex">
-                <button className="px-6 py-4 text-primary border-b-2 border-primary font-medium">
-                  Descripción
-                </button>
-                <button className="px-6 py-4 text-gray-500 hover:text-gray-700 font-medium">
-                  Especificaciones
-                </button>
-                <button className="px-6 py-4 text-gray-500 hover:text-gray-700 font-medium">
-                  Reseñas
-                </button>
-              </nav>
-            </div>
-
-            <div className="p-8">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-4">
-                    Descripción del Producto
-                  </h3>
-                  <p className="text-gray-700 leading-relaxed mb-6">
-                    {product.detalles}
-                  </p>
-                  <p className="text-gray-700 leading-relaxed">
-                    Este {product.tipo.toLowerCase()} de {product.subtipo.toLowerCase()} está diseñado
-                    para brindar el máximo confort y durabilidad. Fabricado con materiales de primera
-                    calidad y tecnología avanzada para garantizar un descanso reparador.
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-4">
-                    Especificaciones Técnicas
-                  </h3>
-                  <div className="space-y-3">
-                    <div className="flex justify-between py-2 border-b border-gray-100">
-                      <span className="text-gray-600">Medidas:</span>
-                      <span className="font-medium">{product.medidas}</span>
-                    </div>
-                    <div className="flex justify-between py-2 border-b border-gray-100">
-                      <span className="text-gray-600">Tipo:</span>
-                      <span className="font-medium">{product.subtipo}</span>
-                    </div>
-                    <div className="flex justify-between py-2 border-b border-gray-100">
-                      <span className="text-gray-600">Marca:</span>
-                      <span className="font-medium">{product.marca}</span>
-                    </div>
-                    <div className="flex justify-between py-2 border-b border-gray-100">
-                      <span className="text-gray-600">Código:</span>
-                      <span className="font-medium">{product.codigo}</span>
-                    </div>
-                    <div className="flex justify-between py-2">
-                      <span className="text-gray-600">Garantía:</span>
-                      <span className="font-medium">5 años</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Related Products */}
-        {relatedProducts.length > 0 && (
-          <div className="mt-16">
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">
-                Productos Relacionados
-              </h2>
-              <p className="text-lg text-gray-600">
-                Otros productos que podrían interesarte
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {relatedProducts.map((relatedProduct) => (
-                <ProductCard
-                  key={relatedProduct.id}
-                  product={relatedProduct}
-                  variant="catalog"
-                />
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
+      {/* Producto */}
+      <section className="mx-auto grid max-w-site gap-10 px-5 pb-20 pt-8 sm:px-8 lg:grid-cols-12 lg:gap-14">
+        {/* Galería */}
+        <div className="lg:col-span-7">
+          <div className="lg:sticky lg:top-28">
+            <div className="relative aspect-square overflow-hidden rounded-[32px] bg-white shadow-soft ring-1 ring-sage-900/5 sm:aspect-[5/4]">
+              {currentImage && !imgFailed[currentImage] ? (
+                <img
+                  key={currentImage}
+                  src={currentImage}
+                  alt={`${typeLabel(product.tipo)} ${product.nombre}`}
+                  onError={() => setImgFailed((m) => ({ ...m, [currentImage]: true }))}
+                  className="reveal h-full w-full object-contain p-4 sm:p-8"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-sage-100 text-sage-300">
+                  <BedDouble className="h-24 w-24" strokeWidth={1} />
+                </div>
+              )}
+              {saving > 0 && (
+                <span className="absolute left-5 top-5 rounded-md bg-honey-400 px-3 py-1.5 text-base font-semibold text-ink">
+                  −{saving}% pagando contado
+                </span>
+              )}
+            </div>
 
+            {images.length > 1 && (
+              <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto">
+                {images.map((src, i) => (
+                  <button
+                    key={src}
+                    onClick={() => setSelectedImageIndex(i)}
+                    aria-label={`Ver imagen ${i + 1}`}
+                    aria-current={i === selectedImageIndex}
+                    className={`h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-white p-1.5 transition ${
+                      i === selectedImageIndex ? 'ring-2 ring-sage-600' : 'ring-1 ring-sage-200 hover:ring-sage-400'
+                    }`}
+                  >
+                    <img src={src} alt="" className="h-full w-full object-contain" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Info */}
+        <div className="lg:col-span-5">
+          <p className="text-base font-medium text-sage-600">
+            {typeLabel(product.tipo)} · {product.subtipo}
+          </p>
+          <h1 className="mt-2 text-4xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-[2.75rem]">
+            {product.nombre}
+          </h1>
+          <p className="mt-3 text-base text-ink-soft tabular">
+            {product.medidas}
+            {product.medidas && !/cm/i.test(product.medidas) ? ' cm' : ''} · Marca {product.marca}
+          </p>
+
+          {/* Precios */}
+          <div className="mt-8 rounded-[28px] bg-white p-6 shadow-soft ring-1 ring-sage-900/5">
+            <div className="flex items-start gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-honey-200 text-honey-600">
+                <Banknote className="h-5 w-5" strokeWidth={1.75} />
+              </span>
+              <div>
+                <p className="text-base text-ink-soft">Contado · efectivo o transferencia</p>
+                <p className="mt-1 text-4xl font-semibold tracking-tight text-ink tabular">
+                  {formatARS(product.precioContado * quantity)}
+                </p>
+                {savingAmount > 0 && (
+                  <p className="mt-1 text-base font-medium text-sage-700">
+                    Ahorrás <span className="tabular">{formatARS(savingAmount)}</span> frente al precio con tarjeta
+                  </p>
+                )}
+              </div>
+            </div>
+            {product.precioTarjeta > product.precioContado && (
+              <div className="mt-5 flex items-start gap-4 border-t border-sage-100 pt-5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sage-100 text-sage-600">
+                  <CreditCard className="h-5 w-5" strokeWidth={1.75} />
+                </span>
+                <div>
+                  <p className="text-base text-ink-soft">Con tarjeta de crédito</p>
+                  <p className="mt-1 text-2xl font-semibold tracking-tight text-ink tabular">
+                    {formatARS(product.precioTarjeta * quantity)}
+                  </p>
+                  <p className="mt-1 text-base text-ink-soft">Consultanos las cuotas disponibles.</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Cantidad + acciones */}
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <div className="flex h-14 items-center rounded-full bg-white px-1.5 ring-1 ring-sage-200">
+              <button
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                disabled={quantity === 1}
+                aria-label="Restar uno"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition hover:bg-sage-100 disabled:opacity-30"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <span className="w-8 text-center text-base font-semibold tabular" aria-live="polite">
+                {quantity}
+              </span>
+              <button
+                onClick={() => setQuantity((q) => q + 1)}
+                aria-label="Sumar uno"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition hover:bg-sage-100"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="order-last flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-sage-600 px-6 text-base font-semibold text-white shadow-soft transition hover:bg-sage-700 active:scale-[0.98] sm:order-none sm:w-auto sm:flex-1"
+            >
+              <MessageCircle className="h-5 w-5" strokeWidth={1.75} />
+              Consultar por WhatsApp
+            </a>
+            <button
+              onClick={handleShare}
+              aria-label="Compartir producto"
+              title={shareMsg || 'Compartir'}
+              className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white text-ink ring-1 ring-sage-200 transition hover:bg-sage-100"
+            >
+              <Share2 className="h-5 w-5" strokeWidth={1.75} />
+              {shareMsg && (
+                <span className="absolute -top-9 whitespace-nowrap rounded-md bg-ink px-2.5 py-1 text-sm text-white">
+                  {shareMsg}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Sommier: qué incluye */}
+          {components.length > 0 && (
+            <div className="mt-8">
+              <h2 className="text-base font-semibold text-ink">Este sommier incluye</h2>
+              <ul className="mt-3 divide-y divide-sage-100 rounded-[24px] bg-white px-5 ring-1 ring-sage-900/5">
+                {components.map(({ codigo, qty, item }) => (
+                  <li key={codigo} className="flex items-center justify-between gap-4 py-4 text-base">
+                    <span className="flex items-center gap-3">
+                      <Check className="h-4 w-4 text-sage-600" />
+                      <span className="text-ink">
+                        {qty > 1 && <span className="font-semibold">{qty} × </span>}
+                        {item ? `${typeLabel(item.tipo)} ${item.nombre}` : `Código ${codigo}`}
+                      </span>
+                    </span>
+                    {item?.medidas && <span className="shrink-0 text-ink-soft tabular">{item.medidas}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Cómo comprar */}
+          <ul className="mt-8 space-y-4 border-t border-sage-200 pt-8 text-base">
+            <li className="flex gap-3 text-ink-soft">
+              <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-sage-600" strokeWidth={1.5} />
+              <span>
+                <span className="font-medium text-ink">Te confirmamos disponibilidad</span> y forma de pago antes de que
+                vengas.
+              </span>
+            </li>
+            {storeData.location && (
+              <li className="flex gap-3 text-ink-soft">
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-sage-600" strokeWidth={1.5} />
+                <span>
+                  <span className="font-medium text-ink">Probalo en el local:</span> {storeData.location}
+                  {storeData.hours ? ` · ${storeData.hours}` : ''}
+                </span>
+              </li>
+            )}
+          </ul>
+        </div>
+      </section>
+
+      {/* Descripción y especificaciones */}
+      <section className="bg-white">
+        <div className="mx-auto grid max-w-site gap-12 px-5 py-20 sm:px-8 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <p className="text-base font-medium text-honey-600">Descripción</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink">Sobre este producto</h2>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft">
+              {product.detalles || `${typeLabel(product.tipo)} ${product.nombre}, línea ${product.subtipo}.`}
+            </p>
+          </div>
+          <div className="lg:col-span-5 lg:col-start-8">
+            <p className="text-base font-medium text-honey-600">Ficha técnica</p>
+            <dl className="mt-5 divide-y divide-sage-100 border-y border-sage-100">
+              {specs
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-6 py-4 text-base">
+                    <dt className="text-ink-soft">{k}</dt>
+                    <dd className="text-right font-medium text-ink tabular">{v}</dd>
+                  </div>
+                ))}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* Relacionados */}
+      {relatedProducts.length > 0 && (
+        <section className="mx-auto max-w-site px-5 py-20 sm:px-8">
+          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-base font-medium text-honey-600">También te puede interesar</p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink">Más {PLURALS[product.tipo] || 'productos'}</h2>
+            </div>
+            <Link
+              to={`/products?cat=${product.tipo}`}
+              className="group inline-flex items-center gap-2 text-base font-semibold text-sage-700"
+            >
+              Ver todos <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+            </Link>
+          </div>
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {relatedProducts.map((p) => (
+              <ProductCard key={p.id} product={p} variant="catalog" />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Barra fija en celular */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-sage-200 bg-white/95 px-5 py-3 backdrop-blur lg:hidden">
+        <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm text-ink-soft">{product.nombre}</p>
+            <p className="text-lg font-semibold tracking-tight text-ink tabular">
+              {formatARS(product.precioContado * quantity)}
+              <span className="ml-1 text-sm font-normal text-ink-soft">contado</span>
+            </p>
+          </div>
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-12 items-center gap-2 rounded-full bg-sage-600 px-5 text-base font-semibold text-white active:scale-[0.98]"
+          >
+            <MessageCircle className="h-4 w-4" /> Consultar
+          </a>
+        </div>
+      </div>
     </div>
   );
 };

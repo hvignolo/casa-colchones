@@ -44,3 +44,90 @@ code {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* ===== Tienda pública ===== */
+.storefront {
+  text-rendering: optimizeLegibility;
+}
+.storefront h1,
+.storefront h2,
+.storefront h3 {
+  text-wrap: balance;
+}
+.storefront p {
+  text-wrap: pretty;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.range-sage {
+  -webkit-appearance: none;
+  appearance: none;
+  background: #C7D8D6;
+  height: 4px;
+  border-radius: 9999px;
+}
+.range-sage::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: #4C7275;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgba(36, 54, 56, 0.35);
+  cursor: pointer;
+}
+.range-sage::-moz-range-thumb {
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: #4C7275;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgba(36, 54, 56, 0.35);
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .reveal {
+    animation: reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes reveal-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Carrusel a sangre: arranca alineado con el contenido (max-w-site 1800px + padding) */
+.site-bleed {
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+  scroll-padding-left: 1.25rem;
+}
+@media (min-width: 640px) {
+  .site-bleed { padding-left: 2rem; padding-right: 2rem; scroll-padding-left: 2rem; }
+}
+@media (min-width: 1024px) {
+  .site-bleed { padding-left: 3rem; padding-right: 3rem; scroll-padding-left: 3rem; }
+}
+@media (min-width: 1536px) {
+  .site-bleed {
+    padding-left: max(4rem, calc((100% - 1800px) / 2 + 4rem));
+    padding-right: 4rem;
+    scroll-padding-left: max(4rem, calc((100% - 1800px) / 2 + 4rem));
+  }
+}

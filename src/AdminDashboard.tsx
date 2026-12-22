@@ -796,12 +796,12 @@ const AdminDashboard: React.FC = () => {
             </button>
             <button
               onClick={() => navigate('/admin/cuentas')}
-              className="flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-xl shadow-md transition-all transform hover:scale-[1.02]"
+              className="flex items-center justify-center gap-3 bg-sage-600 hover:bg-sage-700 text-white p-4 rounded-xl shadow-md transition-all transform hover:scale-[1.02]"
             >
               <CreditCard className="w-6 h-6" />
               <div className="text-left">
                 <div className="font-bold text-lg">Venta Cta. Cte.</div>
-                <div className="text-blue-100 text-sm">Administrar cuotas/créditos</div>
+                <div className="text-sage-100 text-sm">Administrar cuotas/créditos</div>
               </div>
             </button>
           </div>
@@ -816,7 +816,7 @@ const AdminDashboard: React.FC = () => {
               placeholder="Buscar por código, nombre, marca..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white shadow-sm"
+              className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500 focus:border-transparent bg-white shadow-sm"
               autoComplete="off"
             />
             {/* Indicador de modo offline en el search bar */}
@@ -844,7 +844,7 @@ const AdminDashboard: React.FC = () => {
                 key={chip.id}
                 onClick={() => setActiveFilter(chip.id)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap transition-all ${isActive
-                  ? "bg-blue-600 text-white shadow-md"
+                  ? "bg-sage-600 text-white shadow-md"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                   }`}
               >
@@ -862,7 +862,7 @@ const AdminDashboard: React.FC = () => {
         {
           offlineLoading && (
             <div className="flex justify-center items-center py-8">
-              <div className="flex items-center gap-3 text-blue-600">
+              <div className="flex items-center gap-3 text-sage-600">
                 <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
@@ -963,7 +963,7 @@ const AdminDashboard: React.FC = () => {
                               {product.stock !== undefined ? product.stock : 0}
                             </td>
                             <td className="py-4 px-4">
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sage-100 text-sage-800">
                                 {product.tipo}
                               </span>
                             </td>
@@ -976,13 +976,13 @@ const AdminDashboard: React.FC = () => {
                             <td className="py-4 px-4 text-right text-sm font-semibold text-green-600">
                               ${formatPrice(product.precioContado)}
                             </td>
-                            <td className="py-4 px-4 text-right text-sm font-semibold text-blue-600">
+                            <td className="py-4 px-4 text-right text-sm font-semibold text-sage-600">
                               ${formatPrice(product.precioTarjeta)}
                             </td>
                             <td className="py-4 px-4 text-center">
                               <button
                                 onClick={() => handleViewProduct(product)}
-                                className="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+                                className="bg-sage-600 text-white px-3 py-1 rounded-lg text-sm font-medium hover:bg-sage-700 transition-colors"
                               >
                                 Ver
                               </button>
@@ -1030,14 +1030,14 @@ const AdminDashboard: React.FC = () => {
                             <p className="text-green-600 font-bold text-sm">
                               ${formatPrice(product.precioContado)}
                             </p>
-                            <p className="text-xs text-blue-600">
+                            <p className="text-xs text-sage-600">
                               ${formatPrice(product.precioTarjeta)}
                             </p>
                           </div>
                         </div>
                         <div className="flex justify-between items-center mt-2">
                           <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sage-100 text-sage-800">
                               {product.tipo}
                             </span>
                             <span className="text-xs text-gray-500 truncate">
@@ -1049,7 +1049,7 @@ const AdminDashboard: React.FC = () => {
                               e.stopPropagation();
                               handleViewProduct(product);
                             }}
-                            className="bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors"
+                            className="bg-sage-600 text-white px-3 py-1 rounded-lg text-xs font-medium hover:bg-sage-700 transition-colors"
                           >
                             Ver
                           </button>
@@ -1092,7 +1092,7 @@ const AdminDashboard: React.FC = () => {
                             <p className="text-green-600 font-bold text-sm">
                               ${formatPrice(product.precioContado)}
                             </p>
-                            <p className="text-xs text-blue-600">
+                            <p className="text-xs text-sage-600">
                               ${formatPrice(product.precioTarjeta)}
                             </p>
                           </div>
@@ -1120,7 +1120,7 @@ const AdminDashboard: React.FC = () => {
                         </div>
 
                         <div className="flex justify-between items-center mt-3">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sage-100 text-sage-800">
                             {product.tipo}
                           </span>
                           <button
@@ -1128,7 +1128,7 @@ const AdminDashboard: React.FC = () => {
                               e.stopPropagation();
                               handleViewProduct(product);
                             }}
-                            className="bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors"
+                            className="bg-sage-600 text-white px-3 py-1 rounded-lg text-xs font-medium hover:bg-sage-700 transition-colors"
                           >
                             Ver Detalles
                           </button>
