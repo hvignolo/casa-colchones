@@ -35,12 +35,13 @@ M["JORDAN"] = dict(
     nombre="JORDÁN ESTÁNDAR", subtipo="Espuma Media Densidad",
     detalles="Práctico, funcional y cómodo. Un colchón pensado para quienes buscan un descanso confiable todos los días con la firmeza justa y una estructura liviana.",
     ficha=dict(tecnologia="Espuma", densidad=18, pesoPorLado=70, alturaColchon=20, alturaConjunto=50,
-               garantia="6 meses", medidasDisponibles=["80x190", "100x190", "130x190", "140x190"]))
+               garantia="6 meses", tejido="Tricot", colores=["Azul", "Bordó"],
+               medidasDisponibles=["80x190", "100x190", "130x190", "140x190"]))
 M["JORDAN EURO"] = dict(
     nombre="JORDÁN EURO", subtipo="Espuma Media Densidad",
     detalles="Una opción que combina soporte y comodidad en la medida justa. Su diseño con euro pillow suma una sensación extra de confort para disfrutar de noches más relajadas.",
-    ficha=dict(tecnologia="Espuma", densidad=20, pesoPorLado=90, pillow="Euro pillow", alturaColchon=26,
-               alturaConjunto=56, garantia="6 meses", colores=["Azul", "Rojo"],
+    ficha=dict(tecnologia="Espuma", densidad=20, pesoPorLado=90, pillow="Falso euro pillow", alturaColchon=26,
+               alturaConjunto=56, garantia="6 meses", tejido="Tricot", colores=["Azul", "Bordó"],
                medidasDisponibles=["80x190", "100x190", "130x190", "140x190"]))
 _luna = "El sommier indicado para quienes buscan comodidad y al mismo tiempo el soporte adecuado para un buen descanso. Con diseño moderno y elegante para crear un espacio armónico."
 M["LUNA SOFT 20"] = dict(
@@ -60,7 +61,7 @@ M["NILO PILLOW"] = dict(
     subtipo="Espuma de Altísima Densidad",
     detalles="Pensado para quienes buscan equilibrio entre firmeza y comodidad. Su diseño con pillow y espuma de alta densidad ofrece estabilidad y confort para un descanso pleno.",
     ficha=dict(tecnologia="Espuma", densidad=30, pesoPorLado=100, pillow="Doble pillow top", alturaColchon=28,
-               alturaConjunto=58, garantia="1 año",
+               alturaConjunto=58, garantia="1 año", tejido="Jackard",
                medidasDisponibles=["80x190", "100x190", "130x190", "140x190", "160x190"]))
 M["HARMONY"] = dict(
     subtipo="Espuma Alta Densidad",
@@ -78,8 +79,8 @@ M["SUPER FIRME"] = dict(
     subtipo="Espuma de Altísima Densidad",
     detalles="Es la combinación perfecta entre firmeza y confort. Su estructura de alta densidad brinda un soporte sólido, mientras su pillow top aporta una capa extra de suavidad para un descanso equilibrado.",
     # Altura: la lista dice 28 cm (código x028) y el catálogo 30 cm; se usa la de la lista.
-    ficha=dict(tecnologia="Espuma aglomerada", pesoPorLado=150, pillow="Euro pillow top", alturaColchon=28,
-               alturaConjunto=58, antiAcaros=True, garantia="4 años",
+    ficha=dict(tecnologia="Espuma aglomerada alta densidad", pesoPorLado=150, pillow="Euro pillow top", alturaColchon=28,
+               alturaConjunto=58, antiAcaros=True, garantia="4 años", tejido="Punto",
                medidasDisponibles=["80x190", "100x190", "130x190", "140x190", "160x190"]))
 M["TITANIUM"] = dict(
     subtipo="Resortes Tradicionales",
@@ -100,7 +101,8 @@ M["COLCHON LISO TNT 13"] = dict(
     detalles="Colchón de espuma liso, tela TNT, 13 cm.", ficha=dict(tecnologia="Espuma", alturaColchon=13))
 M["COLCHON LISO TNT 17"] = dict(
     nombre="COLCHÓN LISO TNT 17", subtipo="Espuma Baja Densidad",
-    detalles="Colchón de espuma liso, tela TNT, 17 cm.", ficha=dict(tecnologia="Espuma", alturaColchon=17))
+    detalles="Colchón de espuma liso, tela TNT, 17 cm.",
+    ficha=dict(tecnologia="Espuma densidad media", pesoPorLado=40, alturaColchon=17, tejido="Alg/Pol"))
 M["CUNA TNT"] = dict(
     nombre="COLCHÓN CUNA TNT", subtipo="Para Bebés",
     detalles="Colchón de cuna de espuma, tela TNT, 8 cm.", ficha=dict(tecnologia="Espuma", alturaColchon=8))

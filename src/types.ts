@@ -45,6 +45,8 @@ export interface FichaTecnica {
   alturaConjunto?: number;
   /** "Euro pillow", "Euro pillow top", "Doble pillow top". */
   pillow?: string;
+  /** Tipo de tela según el díptico: "Punto", "Jackard", "Tricot", "Alg/Pol". */
+  tejido?: string;
   /** Tela anti ácaros. */
   antiAcaros?: boolean;
   /** Capa de espuma viscoelástica. */
