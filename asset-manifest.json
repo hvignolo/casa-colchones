@@ -1,11 +1,11 @@
 {
   "files": {
-    "main.css": "/casa-colchones/static/css/main.b3436c55.css",
-    "main.js": "/casa-colchones/static/js/main.a351348d.js",
+    "main.css": "/casa-colchones/static/css/main.66dd0a8f.css",
+    "main.js": "/casa-colchones/static/js/main.3b28f8ba.js",
     "index.html": "/casa-colchones/index.html"
   },
   "entrypoints": [
-    "static/css/main.b3436c55.css",
-    "static/js/main.a351348d.js"
+    "static/css/main.66dd0a8f.css",
+    "static/js/main.3b28f8ba.js"
   ]
 }
