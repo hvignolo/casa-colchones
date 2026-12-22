@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME } from './storefront';
-import logoMark from '../../logo-mark.png';
+import logoMark from '../../logo-mark.svg';
 
 export const BRAND_TAGLINE = 'Sommiers & Descanso';
 
