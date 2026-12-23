@@ -313,6 +313,10 @@ export interface PersonalAccount {
   lastPaymentDate?: string; // ISO date string
   status: 'active' | 'completed' | 'late' | 'canceled';
   notes?: string;
+  /** Productos vendidos (ventas cargadas con el buscador). Las cuentas viejas no lo tienen. */
+  items?: SaleItem[];
+  /** Ajuste / redondeo sobre la suma de los ítems (puede ser negativo). amount = subtotal + adjustment. */
+  adjustment?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -326,4 +330,24 @@ export interface CashSale {
   paymentMethod?: 'Efectivo' | 'Transferencia';
   date: string; // ISO string
   createdAt: string;
+  /** Productos vendidos (ventas cargadas con el buscador). Las ventas viejas no lo tienen. */
+  items?: SaleItem[];
+  /** Ajuste / redondeo sobre la suma de los ítems (puede ser negativo). amount = subtotal + adjustment. */
+  adjustment?: number;
+}
+
+/**
+ * Línea de una venta. Si tiene `codigo` es un producto del catálogo y descuenta stock
+ * (un sommier descuenta el stock de cada uno de sus `componentes`). Sin `codigo` es un
+ * ítem libre (flete, algo fuera de catálogo, ventas viejas) y no toca el stock.
+ */
+export interface SaleItem {
+  codigo?: string;
+  nombre: string;
+  medidas?: string;
+  cantidad: number;
+  /** Precio unitario cobrado (por defecto el precioContado; se puede redondear). */
+  precioUnitario: number;
+  /** precioContado del producto al momento de la venta, como referencia. */
+  precioLista?: number;
 }

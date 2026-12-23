@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Search,
   Settings,
@@ -13,11 +13,9 @@ import {
 } from "lucide-react";
 
 // Importamos los componentes y datos refactorizados
-import { Product, StoreData, CashSale } from "./types";
+import { Product, StoreData } from "./types";
 import { defaultProducts } from "./defaultProducts";
 import { DashboardMetrics } from "./components/admin/DashboardMetrics";
-import { CashSaleModal } from "./components/admin/CashSaleModal";
-import { useCashSales } from "./hooks/useCashSales";
 import { FILTER_CHIPS } from "./components/IconComponents";
 import {
   TARJETA_FACTOR,
@@ -60,6 +58,7 @@ interface CalculatorPreloadData {
 
 const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user: currentUser, logout } = useAuth();
 
   // Use global product state from Firestore
@@ -78,7 +77,6 @@ const AdminDashboard: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
   const [showCartola, setShowCartola] = useState(false);
-  const [showCashSaleModal, setShowCashSaleModal] = useState(false);
   const [showStockManagement, setShowStockManagement] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showToast, setShowToast] = useState(false);
@@ -100,7 +98,6 @@ const AdminDashboard: React.FC = () => {
 
   // Datos de la tienda con persistencia global (Firebase)
   const { storeData, updateStoreData } = useStore();
-  const { addCashSale } = useCashSales();
 
 
   // Registrar Service Worker - Versión para producción y GitHub Pages
@@ -575,17 +572,6 @@ const AdminDashboard: React.FC = () => {
     setShowCartola(true);
   };
 
-  const handleSaveCashSale = async (sale: Omit<CashSale, 'id' | 'createdAt'>) => {
-    try {
-      await addCashSale(sale);
-      showToastMessage("Venta registrada exitosamente");
-      setShowCashSaleModal(false);
-    } catch (error) {
-      console.error(error);
-      showToastMessage("Error al registrar venta");
-    }
-  };
-
   const showToastMessage = (message: string) => {
     setToastMessage(message);
     setShowToast(true);
@@ -593,6 +579,16 @@ const AdminDashboard: React.FC = () => {
       setShowToast(false);
     }, TOAST_DURATION);
   };
+
+  // Aviso que dejan otras páginas al volver (p. ej. "Venta registrada" desde Venta Contado).
+  useEffect(() => {
+    const toast = (location.state as { toast?: string } | null)?.toast;
+    if (toast) {
+      showToastMessage(toast);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
 
   // Funciones para exportar/importar datos
   const exportData = async () => {
@@ -785,7 +781,7 @@ const AdminDashboard: React.FC = () => {
           {/* Quick Actions Buttons */}
           <div className="grid grid-cols-2 gap-4 mb-6">
             <button
-              onClick={() => setShowCashSaleModal(true)}
+              onClick={() => navigate('/admin/venta/contado')}
               className="flex items-center justify-center gap-3 bg-green-600 hover:bg-green-700 text-white p-4 rounded-xl shadow-md transition-all transform hover:scale-[1.02]"
             >
               <DollarSign className="w-6 h-6" />
@@ -1184,11 +1180,6 @@ const AdminDashboard: React.FC = () => {
         preloadData={cartolaPreloadData}
       />
 
-      <CashSaleModal
-        isOpen={showCashSaleModal}
-        onClose={() => setShowCashSaleModal(false)}
-        onSave={handleSaveCashSale}
-      />
       {/* Product Detail Modal */}
       {
         selectedProduct && (

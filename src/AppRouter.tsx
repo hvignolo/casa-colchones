@@ -17,6 +17,8 @@ import AdminLogin from './pages/AdminLogin';
 import NotFoundPage from './pages/NotFoundPage';
 import PersonalAccountsPage from './pages/PersonalAccountsPage';
 import SalesHistoryPage from './pages/SalesHistoryPage';
+import CashSalePage from './pages/CashSalePage';
+import AccountFormPage from './pages/AccountFormPage';
 
 const AppRouter: React.FC = () => {
   return (
@@ -47,6 +49,30 @@ const AppRouter: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <PersonalAccountsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/cuentas/nueva"
+                element={
+                  <ProtectedRoute>
+                    <AccountFormPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/cuentas/:id/editar"
+                element={
+                  <ProtectedRoute>
+                    <AccountFormPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/venta/contado"
+                element={
+                  <ProtectedRoute>
+                    <CashSalePage />
                   </ProtectedRoute>
                 }
               />

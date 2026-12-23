@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -10,8 +10,6 @@ import {
     AlertCircle,
     Clock,
     DollarSign,
-    X,
-    CreditCard,
     Edit,
     Trash2,
     ArrowUp,
@@ -20,310 +18,13 @@ import {
 import { usePersonalAccounts } from '../hooks/usePersonalAccounts';
 import { PersonalAccount } from '../types';
 
-interface AccountModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onSubmit: (data: Omit<PersonalAccount, 'id'>) => Promise<void>;
-    initialData?: PersonalAccount | null;
-}
-
-const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, onSubmit, initialData }) => {
-    const [formData, setFormData] = useState<Partial<PersonalAccount>>(
-        initialData || {
-            customerName: '',
-            dni: '',
-            phone: '',
-            address: '',
-            productDetails: '',
-            totalInstallments: 1,
-            paidInstallments: 0,
-            amountPerInstallment: 0,
-            isDelivered: false,
-            startDate: new Date().toISOString().split('T')[0],
-            status: 'active',
-            notes: '',
-            amount: 0
-        }
-    );
-
-    // Update form data when initialData changes or modal opens
-    useEffect(() => {
-        if (isOpen) {
-            setFormData(initialData || {
-                customerName: '',
-                dni: '',
-                phone: '',
-                address: '',
-                productDetails: '',
-                totalInstallments: 1,
-                paidInstallments: 0,
-                amountPerInstallment: 0,
-                isDelivered: false,
-                startDate: new Date().toISOString().split('T')[0],
-                status: 'active',
-                notes: '',
-                amount: 0
-            });
-        }
-    }, [isOpen, initialData]);
-
-    const [loading, setLoading] = useState(false);
-
-    if (!isOpen) return null;
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoading(true);
-        try {
-            // Validate required fields
-            if (!formData.customerName || !formData.productDetails || !formData.amountPerInstallment) {
-                alert('Por favor complete los campos obligatorios');
-                return;
-            }
-
-            // Validate total amount
-            const calculatedTotal = (formData.initialPayment || 0) + (formData.totalInstallments || 0) * (formData.amountPerInstallment || 0);
-            const inputTotal = formData.amount || 0;
-
-            // Allow a small margin of error for floating point calculations, though with currency it should be exact usually
-            if (Math.abs(calculatedTotal - inputTotal) > 0.1) {
-                alert(`Error de validación:\n\nEl Total Venta ($${inputTotal})\nNO COINCIDE con la suma de:\nEntrega Inicial ($${formData.initialPayment || 0}) + Cuotas ($${calculatedTotal - (formData.initialPayment || 0)})\n\nSuma calculada: $${calculatedTotal}`);
-                return;
-            }
-
-            await onSubmit(formData as Omit<PersonalAccount, 'id'>);
-            onClose();
-        } catch (error) {
-            console.error(error);
-            alert('Error al guardar la cuenta');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-                <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-2xl flex justify-between items-center z-10">
-                    <h2 className="text-xl font-bold text-gray-900">
-                        {initialData ? 'Editar Cuenta' : 'Nueva Cuenta Corriente'}
-                    </h2>
-                    <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full">
-                        <X className="w-5 h-5 text-gray-500" />
-                    </button>
-                </div>
-
-                <form onSubmit={handleSubmit} className="p-6 space-y-6">
-                    {/* Customer Info */}
-                    <div className="space-y-4">
-                        <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                            <User className="w-5 h-5 text-blue-600" /> Datos del Cliente
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Nombre Completo *</label>
-                                <input
-                                    type="text"
-                                    required
-                                    value={formData.customerName}
-                                    onChange={e => setFormData({ ...formData, customerName: e.target.value })}
-                                    className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">DNI</label>
-                                <input
-                                    type="text"
-                                    value={formData.dni || ''}
-                                    onChange={e => setFormData({ ...formData, dni: e.target.value })}
-                                    className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
-                                <input
-                                    type="tel"
-                                    value={formData.phone || ''}
-                                    onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                                    className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
-                                <input
-                                    type="text"
-                                    value={formData.address || ''}
-                                    onChange={e => setFormData({ ...formData, address: e.target.value })}
-                                    className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <hr className="border-gray-200" />
-
-                    {/* Product & Payment Info */}
-                    <div className="space-y-4">
-                        <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                            <CreditCard className="w-5 h-5 text-green-600" /> Detalles de Venta
-                        </h3>
-
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Producto / Detalle *</label>
-                            <textarea
-                                required
-                                rows={3}
-                                value={formData.productDetails}
-                                onChange={e => setFormData({ ...formData, productDetails: e.target.value })}
-                                placeholder="Ej: Sommier King Size + 2 Almohadas"
-                                className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Total Venta ($) *</label>
-                            <input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                required
-                                value={formData.amount}
-                                onChange={e => setFormData({ ...formData, amount: parseFloat(e.target.value) })}
-                                placeholder="Monto total de la operación"
-                                className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500 border-blue-200 bg-blue-50 font-bold"
-                            />
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50 p-3 rounded-lg border border-gray-100">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Entrega Inicial ($)</label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={formData.initialPayment || ''}
-                                    onChange={e => setFormData({ ...formData, initialPayment: parseFloat(e.target.value) })}
-                                    className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Medio de Pago</label>
-                                <input
-                                    type="text"
-                                    value={formData.initialPaymentMethod || ''}
-                                    onChange={e => setFormData({ ...formData, initialPaymentMethod: e.target.value })}
-                                    placeholder="Efectivo, Transferencia, etc."
-                                    className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Total Cuotas</label>
-                                <input
-                                    type="number"
-                                    min="1"
-                                    required
-                                    value={formData.totalInstallments}
-                                    onChange={e => setFormData({ ...formData, totalInstallments: parseInt(e.target.value) })}
-                                    className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Valor Cuota ($)</label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    required
-                                    value={formData.amountPerInstallment}
-                                    onChange={e => setFormData({ ...formData, amountPerInstallment: parseFloat(e.target.value) })}
-                                    className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Fecha Inicio</label>
-                                <input
-                                    type="date"
-                                    required
-                                    value={formData.startDate?.split('T')[0]} // Ensure format YYYY-MM-DD
-                                    onChange={e => setFormData({ ...formData, startDate: e.target.value })}
-                                    className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-4 py-2">
-                            <label className="flex items-center gap-2 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={formData.isDelivered}
-                                    onChange={e => setFormData({ ...formData, isDelivered: e.target.checked })}
-                                    className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
-                                />
-                                <span className="text-gray-700 font-medium">Mercadería Entregada</span>
-                            </label>
-
-                            {/* Only show paid installments input if editing, to correct mistakes */}
-                            {initialData && (
-                                <div className="flex items-center gap-2">
-                                    <label className="text-sm font-medium text-gray-700">Cuotas Pagas:</label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        max={formData.totalInstallments}
-                                        value={formData.paidInstallments}
-                                        onChange={e => setFormData({ ...formData, paidInstallments: parseInt(e.target.value) })}
-                                        className="w-20 border rounded-lg p-1 text-sm focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="space-y-4">
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Notas Adicionales</label>
-                        <textarea
-                            rows={3}
-                            value={formData.notes || ''}
-                            onChange={e => setFormData({ ...formData, notes: e.target.value })}
-                            className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
-                        />
-                    </div>
-
-                    <div className="flex justify-end gap-3 pt-4 border-t">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
-                        >
-                            {loading ? 'Guardando...' : 'Guardar'}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    );
-};
-
-
 const PersonalAccountsPage: React.FC = () => {
     const navigate = useNavigate();
-    const { accounts, loading, addAccount, updateAccount, deleteAccount, registerPayment } = usePersonalAccounts() as any;
+    const { accounts, loading, deleteAccount, registerPayment } = usePersonalAccounts();
     const [searchQuery, setSearchQuery] = useState('');
     const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'completed' | 'late'>('all');
     const [sortBy, setSortBy] = useState<'upcoming' | 'name' | 'date'>('upcoming');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedAccount, setSelectedAccount] = useState<PersonalAccount | null>(null);
 
     const filteredAccounts = useMemo(() => {
         // 1. Filter
@@ -376,14 +77,6 @@ const PersonalAccountsPage: React.FC = () => {
         });
     }, [accounts, searchQuery, filterStatus, sortBy, sortOrder]);
 
-    const handleSaveAccount = async (data: Omit<PersonalAccount, 'id'>) => {
-        if (selectedAccount?.id) {
-            await updateAccount(selectedAccount.id, data);
-        } else {
-            await addAccount(data);
-        }
-    };
-
     // Handling payment registration
     const handlePayment = async (account: PersonalAccount) => {
         if (window.confirm(`¿Registrar pago de una cuota para ${account.customerName}?`)) {
@@ -396,9 +89,12 @@ const PersonalAccountsPage: React.FC = () => {
     };
 
     const handleDelete = async (account: PersonalAccount) => {
-        if (window.confirm(`¿Estás seguro de ELIMINAR la cuenta de ${account.customerName}? Esta acción no se puede deshacer.`)) {
+        const restock = account.items?.some(item => item.codigo)
+            ? '\n\nLos productos de esta venta se devuelven al stock.'
+            : '';
+        if (window.confirm(`¿Estás seguro de ELIMINAR la cuenta de ${account.customerName}? Esta acción no se puede deshacer.${restock}`)) {
             try {
-                await deleteAccount(account.id);
+                await deleteAccount(account);
             } catch (error) {
                 alert('Error al eliminar');
             }
@@ -406,8 +102,7 @@ const PersonalAccountsPage: React.FC = () => {
     };
 
     const handleEdit = (account: PersonalAccount) => {
-        setSelectedAccount(account);
-        setIsModalOpen(true);
+        navigate(`/admin/cuentas/${account.id}/editar`);
     };
 
     const handleSort = (option: 'upcoming' | 'name' | 'date') => {
@@ -453,7 +148,7 @@ const PersonalAccountsPage: React.FC = () => {
                             <h1 className="text-2xl font-bold text-gray-900">Cuentas Corrientes</h1>
                         </div>
                         <button
-                            onClick={() => { setSelectedAccount(null); setIsModalOpen(true); }}
+                            onClick={() => navigate('/admin/cuentas/nueva')}
                             className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
                         >
                             <Plus className="w-5 h-5" />
@@ -631,13 +326,6 @@ const PersonalAccountsPage: React.FC = () => {
                     </>
                 )}
             </div>
-
-            <AccountModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                onSubmit={handleSaveAccount}
-                initialData={selectedAccount}
-            />
         </div>
     );
 };

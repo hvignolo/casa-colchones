@@ -1,27 +1,24 @@
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import {
     collection,
     query,
     onSnapshot,
-    addDoc,
     updateDoc,
-    deleteDoc,
     doc,
     orderBy,
-    Timestamp,
-    getDocs,
-    where
+    writeBatch
 } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
 import { PersonalAccount } from '../types';
-import { useAuth } from '../contexts/AuthContext';
+import { useProducts } from '../contexts/ProductContext';
+import { applyStockUsage, computeStockUsage, diffStockUsage, negateStockUsage } from '../sales/saleUtils';
 
 export const usePersonalAccounts = () => {
     const [accounts, setAccounts] = useState<PersonalAccount[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const { user } = useAuth(); // Assuming we might scope by user later, or just access check
+    const { products } = useProducts();
 
     useEffect(() => {
         setLoading(true);
@@ -60,7 +57,12 @@ export const usePersonalAccounts = () => {
                 // Default status if not provided, though type requires it. 
                 // We'll trust the input respects the type.
             };
-            const docRef = await addDoc(collection(db, 'personal_accounts'), newAccount);
+            // La cuenta y el descuento de stock de sus ítems se guardan juntos.
+            const docRef = doc(collection(db, 'personal_accounts'));
+            const batch = writeBatch(db);
+            batch.set(docRef, newAccount);
+            applyStockUsage(batch, computeStockUsage(account.items || [], products), products);
+            await batch.commit();
             return docRef.id;
         } catch (err) {
             console.error("Error adding account:", err);
@@ -81,9 +83,38 @@ export const usePersonalAccounts = () => {
         }
     };
 
-    const deleteAccount = async (id: string) => {
+    /**
+     * Guarda una edición de la cuenta ajustando el stock por la diferencia de ítems
+     * (si se agregó un producto se descuenta, si se quitó se devuelve).
+     */
+    const saveAccountEdit = async (previous: PersonalAccount, updates: Partial<PersonalAccount>) => {
         try {
-            await deleteDoc(doc(db, 'personal_accounts', id));
+            const batch = writeBatch(db);
+            batch.update(doc(db, 'personal_accounts', previous.id!), {
+                ...updates,
+                updatedAt: new Date().toISOString()
+            });
+            if (updates.items) {
+                const usage = diffStockUsage(
+                    computeStockUsage(updates.items, products),
+                    computeStockUsage(previous.items || [], products)
+                );
+                applyStockUsage(batch, usage, products);
+            }
+            await batch.commit();
+        } catch (err) {
+            console.error("Error updating account:", err);
+            throw new Error("No se pudo actualizar la cuenta.");
+        }
+    };
+
+    /** Elimina la cuenta y devuelve al stock los productos que tenía cargados. */
+    const deleteAccount = async (account: PersonalAccount) => {
+        try {
+            const batch = writeBatch(db);
+            batch.delete(doc(db, 'personal_accounts', account.id!));
+            applyStockUsage(batch, negateStockUsage(computeStockUsage(account.items || [], products)), products);
+            await batch.commit();
         } catch (err) {
             console.error("Error deleting account:", err);
             throw new Error("No se pudo eliminar la cuenta.");
@@ -112,6 +143,7 @@ export const usePersonalAccounts = () => {
         error,
         addAccount,
         updateAccount,
+        saveAccountEdit,
         deleteAccount,
         registerPayment
     };
