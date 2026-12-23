@@ -84,3 +84,12 @@ export const pickOffers = (products: Product[], exclude: Product[] = [], count =
     .sort((a, b) => a.precioContado - b.precioContado)
     .slice(0, count);
 };
+
+/** Anchos (cm) que se ofrecen como filtro de medida en el catálogo. */
+export const WIDTH_OPTIONS = [80, 90, 100, 130, 140, 160, 180, 200];
+
+/** Ancho en cm según el primer número de la medida: "080 x 190 x 20" -> 80. */
+export const productWidth = (medidas: string) => {
+  const match = medidas.match(/\d+/);
+  return match ? Number(match[0]) : null;
+};

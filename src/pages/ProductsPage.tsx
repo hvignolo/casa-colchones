@@ -4,7 +4,7 @@ import { Search, SlidersHorizontal, X, SearchX } from 'lucide-react';
 import { useProducts } from '../contexts/ProductContext';
 import { FILTER_CHIPS } from '../components/IconComponents';
 import ProductCard from '../components/public/ProductCard';
-import { formatARS } from '../components/public/storefront';
+import { formatARS, productWidth, WIDTH_OPTIONS } from '../components/public/storefront';
 
 type SortKey = 'name' | 'price-low' | 'price-high' | 'newest';
 const SORT_KEYS: SortKey[] = ['name', 'price-low', 'price-high', 'newest'];
@@ -17,6 +17,11 @@ const ProductsPage: React.FC = () => {
   const activeFilter = searchParams.get('cat') || 'TODOS';
   const sortParam = searchParams.get('sort') as SortKey | null;
   const sortBy: SortKey = sortParam && SORT_KEYS.includes(sortParam) ? sortParam : 'newest';
+  const widthParam = searchParams.get('medida') || '';
+  const selectedWidths = useMemo(
+    () => widthParam.split(',').map(Number).filter((w) => WIDTH_OPTIONS.includes(w)),
+    [widthParam]
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const maxPrice = products.length > 0 ? Math.max(...products.map((p) => p.precioContado)) : 2000000;
@@ -36,7 +41,8 @@ const ProductsPage: React.FC = () => {
     setSearchParams(next, { replace: true });
   };
 
-  const filteredProducts = useMemo(() => {
+  // Todos los filtros menos la medida: sirve para contar cuántos hay de cada una
+  const baseProducts = useMemo(() => {
     let filtered = products;
 
     if (activeFilter !== 'TODOS') {
@@ -63,7 +69,22 @@ const ProductsPage: React.FC = () => {
       );
     }
 
-    filtered = filtered.filter((p) => p.precioContado >= priceRange[0] && p.precioContado <= priceRange[1]);
+    return filtered.filter((p) => p.precioContado >= priceRange[0] && p.precioContado <= priceRange[1]);
+  }, [activeFilter, searchQuery, priceRange, products]);
+
+  const widthCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    baseProducts.forEach((p) => {
+      const width = productWidth(p.medidas);
+      if (width !== null) counts.set(width, (counts.get(width) || 0) + 1);
+    });
+    return counts;
+  }, [baseProducts]);
+
+  const filteredProducts = useMemo(() => {
+    const filtered = selectedWidths.length
+      ? baseProducts.filter((p) => selectedWidths.includes(productWidth(p.medidas) as number))
+      : baseProducts;
 
     return [...filtered].sort((a, b) => {
       switch (sortBy) {
@@ -78,15 +99,23 @@ const ProductsPage: React.FC = () => {
           return a.nombre.localeCompare(b.nombre);
       }
     });
-  }, [activeFilter, searchQuery, priceRange, sortBy, products]);
+  }, [baseProducts, selectedWidths, sortBy]);
 
   // Volver a la primera "página" al cambiar filtros
   useEffect(() => {
     setVisible(PAGE_SIZE);
-  }, [activeFilter, searchQuery, priceRange, sortBy]);
+  }, [activeFilter, searchQuery, priceRange, selectedWidths, sortBy]);
 
   const priceFiltered = priceRange[0] > 0 || priceRange[1] < maxPrice;
-  const hasFilters = activeFilter !== 'TODOS' || !!searchQuery.trim() || priceFiltered;
+  const sideFiltered = priceFiltered || selectedWidths.length > 0;
+  const hasFilters = activeFilter !== 'TODOS' || !!searchQuery.trim() || sideFiltered;
+
+  const toggleWidth = (width: number) => {
+    const next = selectedWidths.includes(width)
+      ? selectedWidths.filter((w) => w !== width)
+      : [...selectedWidths, width].sort((a, b) => a - b);
+    updateParam('medida', next.join(','), '');
+  };
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -95,6 +124,81 @@ const ProductsPage: React.FC = () => {
   };
 
   const activeLabel = FILTER_CHIPS.find((c) => c.id === activeFilter)?.label;
+
+  // Mismo contenido en la columna izquierda (escritorio) y en el panel (móvil)
+  const filterPanel = (
+    <div className="space-y-8">
+      <fieldset>
+        <legend className="text-lg font-semibold text-ink">Medida (ancho)</legend>
+        <ul className="mt-3 space-y-1">
+          {WIDTH_OPTIONS.map((width) => {
+            const count = widthCounts.get(width) || 0;
+            const checked = selectedWidths.includes(width);
+            const disabled = count === 0 && !checked;
+            return (
+              <li key={width}>
+                <label
+                  className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-base ${
+                    disabled ? 'cursor-default text-ink-soft/40' : 'cursor-pointer text-ink-soft hover:bg-sage-100 hover:text-ink'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={() => toggleWidth(width)}
+                    className="h-4 w-4 accent-sage-600"
+                  />
+                  <span className={`flex-1 tabular ${checked ? 'font-semibold text-ink' : ''}`}>{width} cm</span>
+                  <span className="text-sm tabular">({count})</span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+
+      <fieldset className="space-y-5">
+        <legend className="text-lg font-semibold text-ink">Precio</legend>
+        <label className="block pt-3">
+          <span className="flex justify-between text-base text-ink-soft">
+            Mínimo <span className="font-medium text-ink tabular">{formatARS(priceRange[0])}</span>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={maxPrice}
+            step={10000}
+            value={priceRange[0]}
+            onChange={(e) => setPriceRange([Math.min(parseInt(e.target.value), priceRange[1]), priceRange[1]])}
+            className="range-sage mt-4 w-full"
+          />
+        </label>
+        <label className="block">
+          <span className="flex justify-between text-base text-ink-soft">
+            Máximo <span className="font-medium text-ink tabular">{formatARS(priceRange[1])}</span>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={maxPrice}
+            step={10000}
+            value={priceRange[1]}
+            onChange={(e) => setPriceRange([priceRange[0], Math.max(parseInt(e.target.value), priceRange[0])])}
+            className="range-sage mt-4 w-full"
+          />
+        </label>
+        {priceFiltered && (
+          <button
+            onClick={() => setPriceRange([0, maxPrice])}
+            className="text-base font-medium text-sage-700 underline underline-offset-4 hover:text-sage-900"
+          >
+            Restablecer precio
+          </button>
+        )}
+      </fieldset>
+    </div>
+  );
 
   return (
     <div className="min-h-screen">
@@ -160,8 +264,8 @@ const ProductsPage: React.FC = () => {
           <button
             onClick={() => setShowFilters((v) => !v)}
             aria-expanded={showFilters}
-            className={`flex h-12 shrink-0 items-center gap-2 rounded-full px-5 text-base font-semibold ring-1 transition ${
-              showFilters || priceFiltered ? 'bg-honey-400 text-ink ring-honey-400' : 'bg-white text-ink ring-sage-200 hover:ring-sage-300'
+            className={`flex h-12 shrink-0 items-center gap-2 rounded-full px-5 text-base font-semibold ring-1 transition lg:hidden ${
+              showFilters || sideFiltered ? 'bg-honey-400 text-ink ring-honey-400' : 'bg-white text-ink ring-sage-200 hover:ring-sage-300'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />
@@ -170,49 +274,22 @@ const ProductsPage: React.FC = () => {
         </div>
 
         {showFilters && (
-          <div className="border-t border-sage-200 bg-white">
-            <div className="mx-auto grid max-w-site gap-6 px-5 py-6 sm:px-8 md:grid-cols-[1fr_1fr_auto] md:items-end">
-              <label className="block">
-                <span className="flex justify-between text-base text-ink-soft">
-                  Precio mínimo <span className="font-medium text-ink tabular">{formatARS(priceRange[0])}</span>
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={maxPrice}
-                  step={10000}
-                  value={priceRange[0]}
-                  onChange={(e) => setPriceRange([Math.min(parseInt(e.target.value), priceRange[1]), priceRange[1]])}
-                  className="range-sage mt-4 w-full"
-                />
-              </label>
-              <label className="block">
-                <span className="flex justify-between text-base text-ink-soft">
-                  Precio máximo <span className="font-medium text-ink tabular">{formatARS(priceRange[1])}</span>
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={maxPrice}
-                  step={10000}
-                  value={priceRange[1]}
-                  onChange={(e) => setPriceRange([priceRange[0], Math.max(parseInt(e.target.value), priceRange[0])])}
-                  className="range-sage mt-4 w-full"
-                />
-              </label>
-              <button
-                onClick={() => setPriceRange([0, maxPrice])}
-                className="h-10 rounded-full px-4 text-base font-medium text-sage-700 hover:bg-sage-100"
-              >
-                Restablecer precio
-              </button>
-            </div>
+          <div className="max-h-[60vh] overflow-y-auto border-t border-sage-200 bg-white px-5 py-6 sm:px-8 lg:hidden">
+            {filterPanel}
           </div>
         )}
       </div>
 
       {/* Resultados */}
-      <section className="mx-auto max-w-site px-5 py-10 sm:px-8">
+      <section className="mx-auto flex max-w-site items-start gap-8 px-5 py-10 sm:px-8">
+        <aside
+          aria-label="Filtros"
+          className="sticky top-44 hidden max-h-[calc(100vh-12rem)] w-60 shrink-0 overflow-y-auto pb-3 pr-2 lg:block"
+        >
+          {filterPanel}
+        </aside>
+
+        <div className="min-w-0 flex-1">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <p className="text-base text-ink-soft">
             <span className="font-semibold text-ink tabular">{filteredProducts.length}</span> de{' '}
@@ -239,7 +316,7 @@ const ProductsPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 min-[1360px]:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="animate-pulse rounded-[28px] bg-white p-3 shadow-soft">
                 <div className="aspect-[4/3] rounded-[20px] bg-sage-100" />
@@ -257,7 +334,7 @@ const ProductsPage: React.FC = () => {
               <SearchX className="h-7 w-7" strokeWidth={1.5} />
             </span>
             <h2 className="mt-5 text-xl font-semibold text-ink">No encontramos productos</h2>
-            <p className="mt-2 text-base text-ink-soft">Probá con otra palabra, otra categoría o ampliá el rango de precio.</p>
+            <p className="mt-2 text-base text-ink-soft">Probá con otra palabra, otra categoría o quitá algún filtro.</p>
             <button
               onClick={resetFilters}
               className="mt-6 rounded-full bg-sage-600 px-6 py-3 text-base font-semibold text-white transition hover:bg-sage-700 active:scale-[0.98]"
@@ -267,7 +344,7 @@ const ProductsPage: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3 min-[1360px]:grid-cols-4">
               {filteredProducts.slice(0, visible).map((product) => (
                 <ProductCard key={product.id} product={product} variant="catalog" />
               ))}
@@ -284,6 +361,7 @@ const ProductsPage: React.FC = () => {
             )}
           </>
         )}
+        </div>
       </section>
     </div>
   );
