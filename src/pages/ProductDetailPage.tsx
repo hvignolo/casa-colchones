@@ -18,6 +18,7 @@ import {
 import { useProducts } from '../contexts/ProductContext';
 import { useStore } from '../contexts/StoreContext';
 import ProductCard from '../components/public/ProductCard';
+import ProductSpecs from '../components/public/ProductSpecs';
 import { cashSavingPct, formatARS, typeLabel, whatsappLink } from '../components/public/storefront';
 
 const PLURALS: Record<string, string> = {
@@ -138,12 +139,12 @@ const ProductDetailPage: React.FC = () => {
     }
   };
 
-  const specs: [string, string][] = [
-    ['Medidas', product.medidas],
-    ['Línea', product.subtipo],
-    ['Marca', product.marca],
-    ['Código', product.codigo],
-  ];
+  // Un sommier se describe con el texto de su colchón; lo que incluye se lista más abajo.
+  const mattress = components.find((c) => c.item?.tipo === 'COLCHONES')?.item;
+  const description =
+    (product.tipo === 'SOMMIERS' && mattress?.detalles) ||
+    product.detalles ||
+    `${typeLabel(product.tipo)} ${product.nombre}, línea ${product.subtipo}.`;
 
   return (
     <div className="pb-28 lg:pb-0">
@@ -220,9 +221,12 @@ const ProductDetailPage: React.FC = () => {
           <h1 className="mt-2 text-4xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-[2.75rem]">
             {product.nombre}
           </h1>
-          <p className="mt-3 text-base text-ink-soft tabular">
-            {product.medidas}
-            {product.medidas && !/cm/i.test(product.medidas) ? ' cm' : ''} · Marca {product.marca}
+          <p className="mt-4 text-base leading-relaxed text-ink-soft">{description}</p>
+
+          <ProductSpecs product={product} />
+
+          <p className="mt-4 text-sm text-ink-soft tabular">
+            Marca {product.marca} · Código {product.codigo}
           </p>
 
           {/* Precios */}
@@ -345,32 +349,6 @@ const ProductDetailPage: React.FC = () => {
               </li>
             )}
           </ul>
-        </div>
-      </section>
-
-      {/* Descripción y especificaciones */}
-      <section className="bg-white">
-        <div className="mx-auto grid max-w-site gap-12 px-5 py-20 sm:px-8 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <p className="text-base font-medium text-honey-600">Descripción</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink">Sobre este producto</h2>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft">
-              {product.detalles || `${typeLabel(product.tipo)} ${product.nombre}, línea ${product.subtipo}.`}
-            </p>
-          </div>
-          <div className="lg:col-span-5 lg:col-start-8">
-            <p className="text-base font-medium text-honey-600">Ficha técnica</p>
-            <dl className="mt-5 divide-y divide-sage-100 border-y border-sage-100">
-              {specs
-                .filter(([, v]) => v)
-                .map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-6 py-4 text-base">
-                    <dt className="text-ink-soft">{k}</dt>
-                    <dd className="text-right font-medium text-ink tabular">{v}</dd>
-                  </div>
-                ))}
-            </dl>
-          </div>
         </div>
       </section>
 
