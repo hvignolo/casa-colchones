@@ -1,0 +1,19 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Solo la cuenta del administrador (el mismo UID que en firestore.rules).
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in ['moRQavLVbkh0BShIZb6zAwkJkek1'];
+    }
+
+    // Fotos de productos: cualquiera las ve; solo el administrador las sube (imágenes de hasta 10 MB) o las borra.
+    match /products/{foto=**} {
+      allow get: if true;
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+    // Todo lo demás queda cerrado.
+  }
+}

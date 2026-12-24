@@ -1,37 +1,38 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cualquier usuario autenticado con Firebase Auth (el administrador del panel).
-    function isSignedIn() {
-      return request.auth != null;
+    // Solo la cuenta del administrador (UID de Firebase Auth). Estar registrado no alcanza.
+    // Para sumar a otra persona: agregar su UID a la lista.
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in ['moRQavLVbkh0BShIZb6zAwkJkek1'];
     }
 
-    // Productos: lectura pública (catálogo), escritura solo autenticado.
+    // Productos: lectura pública (catálogo), escritura solo administrador.
     match /products/{productId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow write: if isAdmin();
     }
 
-    // Pedidos: cualquiera puede crear (clientes), el resto solo autenticado.
+    // Pedidos: cualquiera puede crear (clientes), el resto solo administrador.
     match /orders/{orderId} {
       allow create: if true;
-      allow read, update, delete: if isSignedIn();
+      allow read, update, delete: if isAdmin();
     }
 
-    // Configuración de la tienda: lectura pública, escritura solo autenticado.
+    // Configuración de la tienda: lectura pública, escritura solo administrador.
     match /settings/{settingId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow write: if isAdmin();
     }
 
-    // Ventas de contado: datos internos, solo autenticado.
+    // Ventas de contado: datos internos, solo administrador.
     match /cash_sales/{saleId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if isAdmin();
     }
 
-    // Cuentas personales (ventas en cuotas): datos internos, solo autenticado.
+    // Cuentas personales (ventas en cuotas): datos internos, solo administrador.
     match /personal_accounts/{accountId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if isAdmin();
     }
   }
 }
