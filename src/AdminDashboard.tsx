@@ -10,7 +10,8 @@ import {
   DollarSign,
   CreditCard,
   Package,
-  SlidersHorizontal
+  SlidersHorizontal,
+  AlertTriangle
 } from "lucide-react";
 
 // Importamos los componentes y datos refactorizados
@@ -43,6 +44,7 @@ import { useAuth } from './contexts/AuthContext';
 import { convertXmlToCsv } from './xmlToCsvConverter';
 import { parseXlsPriceMap } from './xlsToCsvConverter';
 import { useProducts } from './contexts/ProductContext';
+import { availableStock } from "./components/admin/sales/ProductPickerDialog";
 import { useStore } from './contexts/StoreContext';
 import { useGanancias } from './hooks/useGanancias';
 import { gananciaDe } from './pricing';
@@ -594,6 +596,17 @@ const AdminDashboard: React.FC = () => {
     </div>
   );
 
+  // Un sommier con componentes tiene el stock de la pieza que menos alcanza
+  const productsByCode = useMemo(() => new Map(products.map((p) => [p.codigo, p])), [products]);
+  const stockOf = (product: Product) => availableStock(product, productsByCode);
+
+  const outOfStockBadge = (label: string) => (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+      <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+      {label}
+    </span>
+  );
+
   const handleDeleteProduct = async (id: number) => {
     if (window.confirm(CONFIRMATION_MESSAGES.DELETE_PRODUCT)) {
       const productToDelete = products.find(p => p.id === id);
@@ -1072,7 +1085,11 @@ const AdminDashboard: React.FC = () => {
                               {product.codigo}
                             </td>
                             <td className="py-4 px-4 text-center text-sm text-gray-900">
-                              {product.stock !== undefined ? product.stock : 0}
+                              {stockOf(product) > 0 ? (
+                                stockOf(product)
+                              ) : (
+                                <span title="Sin stock">{outOfStockBadge(String(stockOf(product)))}</span>
+                              )}
                             </td>
                             <td className="py-4 px-4">
                               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sage-100 text-sage-800">
@@ -1152,6 +1169,7 @@ const AdminDashboard: React.FC = () => {
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sage-100 text-sage-800">
                               {product.tipo}
                             </span>
+                            {stockOf(product) <= 0 && outOfStockBadge("Sin stock")}
                             <span className="text-xs text-gray-500 truncate">
                               {product.medidas}
                             </span>
@@ -1232,9 +1250,12 @@ const AdminDashboard: React.FC = () => {
                         </div>
 
                         <div className="flex justify-between items-center mt-3">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sage-100 text-sage-800">
-                            {product.tipo}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sage-100 text-sage-800">
+                              {product.tipo}
+                            </span>
+                            {stockOf(product) <= 0 && outOfStockBadge("Sin stock")}
+                          </div>
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
