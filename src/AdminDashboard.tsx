@@ -9,7 +9,8 @@ import {
   FilePlus,
   DollarSign,
   CreditCard,
-  Package
+  Package,
+  SlidersHorizontal
 } from "lucide-react";
 
 // Importamos los componentes y datos refactorizados
@@ -80,6 +81,8 @@ const AdminDashboard: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [chipFilter, setChipFilter] = useState<ChipFilter>(NO_FILTER);
   const [selectedWidths, setSelectedWidths] = useState<number[]>([]);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [showFilters, setShowFilters] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
   const [showCartola, setShowCartola] = useState(false);
@@ -202,6 +205,7 @@ const AdminDashboard: React.FC = () => {
       setSearchQuery("");
       setChipFilter(NO_FILTER);
       setSelectedWidths([]);
+      setSelectedBrands([]);
       setShowSettings(false);
       setSelectedProduct(null);
       navigate("/admin/login");
@@ -487,7 +491,7 @@ const AdminDashboard: React.FC = () => {
 
   const filterChips = FILTER_CHIPS;
 
-  // Todos los filtros menos la medida: sirve para contar cuántos hay de cada una
+  // Chips y búsqueda, sin medida ni línea
   const baseProducts = useMemo(() => {
     let filtered = products.filter((p) => matchesChips(p, chipFilter));
 
@@ -505,27 +509,90 @@ const AdminDashboard: React.FC = () => {
     return filtered;
   }, [chipFilter, searchQuery, products]);
 
-  const widthCounts = useMemo(() => {
-    const counts = new Map<number, number>();
-    baseProducts.forEach((p) => {
-      const width = productWidth(p.medidas);
-      if (width !== null) counts.set(width, (counts.get(width) || 0) + 1);
-    });
-    return counts;
-  }, [baseProducts]);
-
-  const filteredProducts = useMemo(
-    () =>
-      selectedWidths.length
-        ? baseProducts.filter((p) => selectedWidths.includes(productWidth(p.medidas) as number))
-        : baseProducts,
-    [baseProducts, selectedWidths]
+  const brands = useMemo(
+    () => Array.from(new Set(products.map((p) => p.marca).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+    [products]
   );
+
+  // Cada contador tiene en cuenta el otro filtro, pero no el propio
+  const { widthCounts, brandCounts, filteredProducts } = useMemo(() => {
+    const widthCounts = new Map<number, number>();
+    const brandCounts = new Map<string, number>();
+    const filteredProducts = baseProducts.filter((p) => {
+      const width = productWidth(p.medidas);
+      const widthOk = !selectedWidths.length || selectedWidths.includes(width as number);
+      const brandOk = !selectedBrands.length || selectedBrands.includes(p.marca);
+      if (brandOk && width !== null) widthCounts.set(width, (widthCounts.get(width) || 0) + 1);
+      if (widthOk) brandCounts.set(p.marca, (brandCounts.get(p.marca) || 0) + 1);
+      return widthOk && brandOk;
+    });
+    return { widthCounts, brandCounts, filteredProducts };
+  }, [baseProducts, selectedWidths, selectedBrands]);
 
   const toggleWidth = (width: number) =>
     setSelectedWidths((prev) =>
       prev.includes(width) ? prev.filter((w) => w !== width) : [...prev, width]
     );
+
+  const toggleBrand = (brand: string) =>
+    setSelectedBrands((prev) =>
+      prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]
+    );
+
+  const sideFiltered = selectedWidths.length > 0 || selectedBrands.length > 0;
+
+  const filterOption = (key: React.Key, label: string, count: number, checked: boolean, onChange: () => void) => {
+    const disabled = count === 0 && !checked;
+    return (
+      <li key={key}>
+        <label
+          className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-base ${disabled
+            ? "cursor-default text-gray-300"
+            : "cursor-pointer text-gray-600 hover:bg-sage-100 hover:text-gray-900"
+            }`}
+        >
+          <input type="checkbox" checked={checked} disabled={disabled} onChange={onChange} className="h-4 w-4 accent-sage-600" />
+          <span className={`flex-1 ${checked ? "font-semibold text-gray-900" : ""}`}>{label}</span>
+          <span className="text-sm">({count})</span>
+        </label>
+      </li>
+    );
+  };
+
+  // Mismo contenido en la columna izquierda (escritorio) y en el panel (móvil)
+  const filterPanel = (
+    <div className="space-y-8">
+      <fieldset>
+        <legend className="text-lg font-semibold text-gray-900">Medida (ancho)</legend>
+        <ul className="mt-3 space-y-1">
+          {WIDTH_OPTIONS.map((width) =>
+            filterOption(width, `${width} cm`, widthCounts.get(width) || 0, selectedWidths.includes(width), () => toggleWidth(width))
+          )}
+        </ul>
+      </fieldset>
+
+      <fieldset>
+        <legend className="text-lg font-semibold text-gray-900">Marca</legend>
+        <ul className="mt-3 space-y-1">
+          {brands.map((brand) =>
+            filterOption(brand, brand, brandCounts.get(brand) || 0, selectedBrands.includes(brand), () => toggleBrand(brand))
+          )}
+        </ul>
+      </fieldset>
+
+      {sideFiltered && (
+        <button
+          onClick={() => {
+            setSelectedWidths([]);
+            setSelectedBrands([]);
+          }}
+          className="text-base font-medium text-sage-700 underline underline-offset-4 hover:text-sage-900"
+        >
+          Quitar medida y marca
+        </button>
+      )}
+    </div>
+  );
 
   const handleDeleteProduct = async (id: number) => {
     if (window.confirm(CONFIRMATION_MESSAGES.DELETE_PRODUCT)) {
@@ -877,31 +944,32 @@ const AdminDashboard: React.FC = () => {
           })}
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Medida (ancho)">
-          <span className="shrink-0 text-sm font-medium text-gray-500">Medida</span>
-          {WIDTH_OPTIONS.map((width) => {
-            const count = widthCounts.get(width) || 0;
-            const isActive = selectedWidths.includes(width);
-            return (
-              <button
-                key={width}
-                onClick={() => toggleWidth(width)}
-                disabled={count === 0 && !isActive}
-                aria-pressed={isActive}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-all disabled:opacity-40 ${isActive
-                  ? "bg-sage-600 text-white shadow-md"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                  }`}
-              >
-                {width} cm <span className="text-xs opacity-70">({count})</span>
-              </button>
-            );
-          })}
-        </div>
+        <button
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+          className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium lg:hidden ${showFilters || sideFiltered
+            ? "bg-sage-600 text-white"
+            : "bg-gray-100 text-gray-700"
+            }`}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          Medida y marca
+        </button>
+        {showFilters && (
+          <div className="mt-3 max-h-[50vh] overflow-y-auto lg:hidden">{filterPanel}</div>
+        )}
       </div>
 
       {/* Products Table */}
-      <main className="pb-8">
+      <main className="flex items-start pb-8 pt-4">
+        <aside
+          aria-label="Filtros"
+          className="sticky top-36 ml-4 hidden max-h-[calc(100vh-10rem)] w-56 shrink-0 overflow-y-auto rounded-2xl bg-white p-4 shadow-sm lg:block"
+        >
+          {filterPanel}
+        </aside>
+
+        <div className="min-w-0 flex-1">
         {/* Loading indicator */}
         {
           offlineLoading && (
@@ -1185,7 +1253,8 @@ const AdminDashboard: React.FC = () => {
             </>
           )
         }
-      </main >
+        </div>
+      </main>
 
       {/* Toast Notification */}
       < Toast />
