@@ -11,7 +11,9 @@ import {
   Trash2,
   Save,
   Loader,
+  Percent,
 } from 'lucide-react';
+import { MarginSettings } from './components/admin/MarginSettings';
 import { storage } from './firebaseConfig';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import {
@@ -867,6 +869,26 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
         );
 
+      case "margins":
+        return (
+          <div>
+            <div className="flex items-center gap-2 mb-6">
+              <button
+                onClick={() => setSettingsView("main")}
+                className="p-1 hover:bg-gray-100 rounded"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <h3 className="text-lg font-semibold">Ganancia por Marca</h3>
+            </div>
+            <MarginSettings
+              products={products}
+              formatPrice={formatPrice}
+              onShowToast={onShowToast}
+            />
+          </div>
+        );
+
       case "prices":
         return (
           <div>
@@ -1013,6 +1035,23 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     </h3>
                     <p className="text-sm text-gray-600">
                       Backup, importar, exportar
+                    </p>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                onClick={() => setSettingsView("margins")}
+                className="w-full p-4 bg-orange-50 hover:bg-orange-100 rounded-lg transition-colors text-left"
+              >
+                <div className="flex items-center gap-3">
+                  <Percent className="w-5 h-5 text-orange-600" />
+                  <div>
+                    <h3 className="font-medium text-gray-900">
+                      Ganancia por Marca
+                    </h3>
+                    <p className="text-sm text-gray-600">
+                      Porcentaje sobre el precio de lista
                     </p>
                   </div>
                 </div>

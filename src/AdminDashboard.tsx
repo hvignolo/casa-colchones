@@ -40,6 +40,8 @@ import { convertXmlToCsv } from './xmlToCsvConverter';
 import { parseXlsPriceMap } from './xlsToCsvConverter';
 import { useProducts } from './contexts/ProductContext';
 import { useStore } from './contexts/StoreContext';
+import { useGanancias } from './hooks/useGanancias';
+import { gananciaDe } from './pricing';
 
 // Tipos para la integración
 interface CalculatorPreloadData {
@@ -98,6 +100,7 @@ const AdminDashboard: React.FC = () => {
 
   // Datos de la tienda con persistencia global (Firebase)
   const { storeData, updateStoreData } = useStore();
+  const { ganancias } = useGanancias();
 
 
   // Registrar Service Worker - Versión para producción y GitHub Pages
@@ -211,16 +214,18 @@ const AdminDashboard: React.FC = () => {
   };
 
   // Aplica un mapa código->precio de costo a los productos y persiste en Firestore.
-  // Colchones/boxes: precioContado = costo × 2 ; precioTarjeta = ×1.4.
+  // Colchones/boxes: precioContado = costo + % de ganancia de la marca ; precioTarjeta = ×1.4.
   // Sommiers: suma de los precioContado de sus `componentes` (colchón + box[es]).
   // Solo se recalculan precios; el resto de los campos se preserva.
   const applyPriceMapAndSave = async (priceMap: Record<string, number>) => {
+    if (!ganancias) throw new Error("No se pudieron leer los porcentajes de ganancia");
+
     // 1) Actualizar colchones, boxes y demás (no sommiers).
     const pricedProducts = products.map((p) => {
       if (p.tipo === "SOMMIERS") return p;
       const newPrice = priceMap[p.codigo];
       if (newPrice != null) {
-        const contadoPublic = Math.round((newPrice * 2 + Number.EPSILON) * 100) / 100;
+        const contadoPublic = Math.round((newPrice * (1 + gananciaDe(ganancias, p.marca) / 100) + Number.EPSILON) * 100) / 100;
         const newTarjeta = Math.round((contadoPublic * TARJETA_FACTOR + Number.EPSILON) * 100) / 100;
         return { ...p, precioContado: contadoPublic, precioTarjeta: newTarjeta };
       }

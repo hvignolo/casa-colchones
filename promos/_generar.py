@@ -24,7 +24,7 @@ PRODUCTOS = [
   dict(slug="nilo-pillow", nombre="Nilo Pillow", linea="Espuma de altísima densidad", plaza="Plaza y media", medida="100 × 190 × 28 cm",
        precio=660000, sommier=809568.44, premium="Línea Premium", altura=28, foto_base="La foto incluye base de referencia", img="img/nilo.png",
        datos=[("pillow", "Doble pillow top"), ("densidad", "Densidad 30"), ("peso", "100 kg por lado")]),
-  dict(slug="harmony", nombre="Harmony Euro", linea="Espuma de alta densidad", plaza="2 ½ plazas", medida="140 × 190 × 27 cm",
+  dict(slug="harmony", nombre="Harmony Euro", linea="Espuma de alta densidad plus", plaza="2 ½ plazas", medida="140 × 190 × 27 cm",
        precio=772028, sommier=962966.44, premium="", sello=("Antiácaros", "18 meses de garantía"), foto_base="La foto incluye base de referencia", img="img/harmony.png",
        datos=[("escudo", "Tela antiácaros"), ("densidad", "Densidad 27"), ("garantia", "18 meses de garantía")]),
   dict(slug="legado", nombre="Legado", linea="Resortes pocket + viscoelástica", plaza="2 ½ plazas", medida="140 × 190 × 35 cm",

@@ -25,6 +25,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Porcentajes de ganancia: datos internos, solo administrador.
+    match /private_config/{docId} {
+      allow read, write: if isAdmin();
+    }
+
     // Ventas de contado: datos internos, solo administrador.
     match /cash_sales/{saleId} {
       allow read, write: if isAdmin();

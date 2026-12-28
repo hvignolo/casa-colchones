@@ -1,6 +1,7 @@
 """Genera los productos Super Espuma (colchones + sommiers con box Reposar).
 
-Precio al público = precio de lista × 2 (100% sobre la lista).
+Precio al público = precio de lista + GANANCIA % (la vigente se cambia en el panel:
+                    Configuración → Ganancia por Marca).
 Precio tarjeta    = contado × 1.4 (TARJETA_FACTOR de la app).
 Sommier           = contado colchón + contado del/los box Reposar (como hace la app).
 
@@ -18,12 +19,14 @@ import json, sys
 PRODUCTS = json.load(open(sys.argv[1]))          # productos actuales de Firestore
 OUT = sys.argv[2]
 TARJETA = 1.4
+GANANCIA = 80
 MARCA = "Super Espuma"
 FUENTE = "Catálogo Superspuma Argentina 2026 + Lista mayorista Posadas nov-2026 + web Superspuma (dic-2026, prevalece)"
 
 by_code = {p["codigo"]: p for p in PRODUCTS}
 next_id = max(p["id"] for p in PRODUCTS) + 1
 
+# Nombre según densidad (kg/m³): 20 = media, 25 = alta, 26 a 29 = alta plus, 30 o más = altísima.
 # --- Fichas por modelo (catálogo; lo que no está en el catálogo sale de las notas del análisis) ---
 M = {}
 M["NEW PAMPA"] = dict(
@@ -59,19 +62,19 @@ M["NILO 24"] = dict(
                medidasDisponibles=["80x190", "100x190", "130x190", "140x190"]))
 M["NILO PILLOW"] = dict(
     subtipo="Espuma de Altísima Densidad",
-    detalles="Pensado para quienes buscan equilibrio entre firmeza y comodidad. Su diseño con pillow y espuma de alta densidad ofrece estabilidad y confort para un descanso pleno.",
+    detalles="Pensado para quienes buscan equilibrio entre firmeza y comodidad. Su diseño con pillow y espuma de altísima densidad ofrece estabilidad y confort para un descanso pleno.",
     ficha=dict(tecnologia="Espuma", densidad=30, pesoPorLado=100, pillow="Doble pillow top", alturaColchon=28,
                alturaConjunto=58, garantia="1 año", tejido="Jackard",
                medidasDisponibles=["80x190", "100x190", "130x190", "140x190", "160x190"]))
 M["HARMONY"] = dict(
-    subtipo="Espuma Alta Densidad",
-    detalles="Diseñado para brindar un descanso cómodo y saludable. Su espuma de buena densidad y tela anti ácaros acompañan cada noche con suavidad, frescura y el soporte ideal para dormir mejor.",
+    subtipo="Espuma Alta Densidad Plus",
+    detalles="Diseñado para brindar un descanso cómodo y saludable. Su excelente espuma de alta densidad plus y tela anti ácaros acompañan cada noche con suavidad, frescura y el soporte ideal para dormir mejor.",
     ficha=dict(tecnologia="Espuma", densidad=27, pesoPorLado=100, alturaColchon=27, alturaConjunto=63,
                antiAcaros=True, garantia="18 meses", colores=["Gris", "Beige"],
                medidasDisponibles=["140x190", "160x200", "200x200"]))
 M["SS30"] = dict(
     subtipo="Espuma de Altísima Densidad",
-    detalles="Un descanso superior con mayor altura y confort. Su estructura de espuma de alta densidad junto al euro pillow brinda soporte firme y una sensación envolvente al descansar.",
+    detalles="Un descanso superior con mayor altura y confort. Su estructura de espuma de altísima densidad junto al euro pillow brinda soporte firme y una sensación envolvente al descansar.",
     ficha=dict(tecnologia="Espuma", densidad=30, pesoPorLado=100, pillow="Euro pillow top", alturaColchon=30,
                alturaConjunto=58, antiAcaros=True, garantia="1 año",
                medidasDisponibles=["80x190", "100x190", "130x190", "140x190", "160x190", "160x200", "200x200"]))
@@ -170,7 +173,7 @@ for modelo, w, l, lista in LISTA:
     alto = info["ficha"].get("alturaColchon")
     medidas = f"{w:03d} x {l} x {alto}" if w >= 80 else f"{w} x {l} x {alto}"
     codigo = f"SE-{slug(modelo)}-{w}{'' if l == 190 else 'x' + str(l)}"
-    contado = r2(lista * 2)
+    contado = r2(lista * (1 + GANANCIA / 100))
     ficha = dict(info["ficha"], fuente=FUENTE)
     col = dict(id=next_id, codigo=codigo, nombre=f"{nombre_base} {tag}", medidas=medidas, tipo="COLCHONES",
                subtipo=info["subtipo"], precioContado=contado, precioTarjeta=r2(contado * TARJETA),

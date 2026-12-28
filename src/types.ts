@@ -122,7 +122,7 @@ export interface CartolaModalProps {
 }
 
 // Tipos para las vistas del modal de configuración
-export type SettingsView = "main" | "products" | "store" | "data" | "prices";
+export type SettingsView = "main" | "products" | "store" | "data" | "prices" | "margins";
 
 // Interfaz para los datos de exportación/importación
 export interface ExportData {
