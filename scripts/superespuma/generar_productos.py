@@ -20,6 +20,7 @@ PRODUCTS = json.load(open(sys.argv[1]))          # productos actuales de Firesto
 OUT = sys.argv[2]
 TARJETA = 1.4
 GANANCIA = 80
+GANANCIA_MODELO = {"LEGADO": 100}   # modelos con ganancia propia
 MARCA = "Super Espuma"
 FUENTE = "Catálogo Superspuma Argentina 2026 + Lista mayorista Posadas nov-2026 + web Superspuma (dic-2026, prevalece)"
 
@@ -173,7 +174,7 @@ for modelo, w, l, lista in LISTA:
     alto = info["ficha"].get("alturaColchon")
     medidas = f"{w:03d} x {l} x {alto}" if w >= 80 else f"{w} x {l} x {alto}"
     codigo = f"SE-{slug(modelo)}-{w}{'' if l == 190 else 'x' + str(l)}"
-    contado = r2(lista * (1 + GANANCIA / 100))
+    contado = r2(lista * (1 + GANANCIA_MODELO.get(modelo, GANANCIA) / 100))
     ficha = dict(info["ficha"], fuente=FUENTE)
     col = dict(id=next_id, codigo=codigo, nombre=f"{nombre_base} {tag}", medidas=medidas, tipo="COLCHONES",
                subtipo=info["subtipo"], precioContado=contado, precioTarjeta=r2(contado * TARJETA),

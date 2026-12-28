@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { doc, onSnapshot, writeBatch } from "firebase/firestore";
+import { deleteField, doc, onSnapshot, writeBatch } from "firebase/firestore";
 import { db } from "../firebaseConfig";
 import { Product } from "../types";
-import { Ganancias, claveMarca } from "../pricing";
+import { Excepciones, Ganancias, claveMarca } from "../pricing";
 
 // Colección privada: los porcentajes no los puede leer el público.
 const gananciasRef = () => doc(db, "private_config", "pricing");
@@ -10,12 +10,16 @@ const gananciasRef = () => doc(db, "private_config", "pricing");
 /** `ganancias` es null mientras no se pudo leer: en ese caso no hay que tocar precios. */
 export const useGanancias = () => {
   const [ganancias, setGanancias] = useState<Ganancias | null>(null);
+  const [excepciones, setExcepciones] = useState<Excepciones>({});
 
   useEffect(
     () =>
       onSnapshot(
         gananciasRef(),
-        (snap) => setGanancias((snap.data()?.ganancias as Ganancias) ?? {}),
+        (snap) => {
+          setExcepciones((snap.data()?.excepciones as Excepciones) ?? {});
+          setGanancias((snap.data()?.ganancias as Ganancias) ?? {});
+        },
         (error) => {
           console.error("Error leyendo las ganancias:", error);
           setGanancias(null);
@@ -32,5 +36,17 @@ export const useGanancias = () => {
     await batch.commit();
   };
 
-  return { ganancias, guardarGanancia };
+  /** `nueva` null quita la ganancia propia del modelo. */
+  const guardarExcepcion = async (modelo: string, nueva: number | null, cambios: Product[]) => {
+    const batch = writeBatch(db);
+    cambios.forEach((p) => batch.set(doc(db, "products", p.codigo), p));
+    batch.set(
+      gananciasRef(),
+      { excepciones: { [modelo]: nueva ?? deleteField() } },
+      { merge: true }
+    );
+    await batch.commit();
+  };
+
+  return { ganancias, excepciones, guardarGanancia, guardarExcepcion };
 };

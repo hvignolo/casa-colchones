@@ -28,7 +28,7 @@ PRODUCTOS = [
        precio=694825.20, sommier=885763.64, premium="", sello=("Antiácaros", "18 meses de garantía"), foto_base="La foto incluye base de referencia", img="img/harmony.png",
        datos=[("escudo", "Tela antiácaros"), ("densidad", "Densidad 27"), ("garantia", "18 meses de garantía")]),
   dict(slug="legado", nombre="Legado", linea="Resortes pocket + viscoelástica", plaza="2 ½ plazas", medida="140 × 190 × 35 cm",
-       precio=895548.60, sommier=1086487.04, premium="Resortes Premium", altura=35, foto_base="La foto incluye base y respaldo de referencia", img="img/legado.png",
+       precio=995054, sommier=1185992.44, premium="Resortes Premium", altura=35, foto_base="La foto incluye base y respaldo de referencia", img="img/legado.png",
        datos=[("resorte", "Resortes pocket"), ("visco", "Viscoelástica"), ("escudo", "Tela antiácaros")]),
 ]
 
