@@ -19,16 +19,16 @@ REDONDEO = 100            # el precio "Antes" se redondea hacia arriba a este m�
 # El "Antes" se calcula: precio / (1 - DESCUENTO), redondeado hacia arriba.
 PRODUCTOS = [
   dict(slug="impulse", nombre="Impulse", linea="Resortes Bonnell", plaza="1 plaza", medida="80 × 190 × 27 cm",
-       precio=475276, sommier=605750.61, premium="", altura=27, foto_base="", img="img/impulse.png",
+       precio=427748.40, sommier=558223.01, premium="", altura=27, foto_base="", img="img/impulse.png",
        datos=[("resorte", "Resortes Bonnell"), ("altura", "27 cm de altura"), ("peso", "90 kg por lado")]),
   dict(slug="nilo-pillow", nombre="Nilo Pillow", linea="Espuma de altísima densidad", plaza="Plaza y media", medida="100 × 190 × 28 cm",
-       precio=660000, sommier=809568.44, premium="Línea Premium", altura=28, foto_base="La foto incluye base de referencia", img="img/nilo.png",
+       precio=594000, sommier=743568.44, premium="Línea Premium", altura=28, foto_base="La foto incluye base de referencia", img="img/nilo.png",
        datos=[("pillow", "Doble pillow top"), ("densidad", "Densidad 30"), ("peso", "100 kg por lado")]),
   dict(slug="harmony", nombre="Harmony Euro", linea="Espuma de alta densidad plus", plaza="2 ½ plazas", medida="140 × 190 × 27 cm",
-       precio=772028, sommier=962966.44, premium="", sello=("Antiácaros", "18 meses de garantía"), foto_base="La foto incluye base de referencia", img="img/harmony.png",
+       precio=694825.20, sommier=885763.64, premium="", sello=("Antiácaros", "18 meses de garantía"), foto_base="La foto incluye base de referencia", img="img/harmony.png",
        datos=[("escudo", "Tela antiácaros"), ("densidad", "Densidad 27"), ("garantia", "18 meses de garantía")]),
   dict(slug="legado", nombre="Legado", linea="Resortes pocket + viscoelástica", plaza="2 ½ plazas", medida="140 × 190 × 35 cm",
-       precio=995054, sommier=1185992.44, premium="Resortes Premium", altura=35, foto_base="La foto incluye base y respaldo de referencia", img="img/legado.png",
+       precio=895548.60, sommier=1086487.04, premium="Resortes Premium", altura=35, foto_base="La foto incluye base y respaldo de referencia", img="img/legado.png",
        datos=[("resorte", "Resortes pocket"), ("visco", "Viscoelástica"), ("escudo", "Tela antiácaros")]),
 ]
 
