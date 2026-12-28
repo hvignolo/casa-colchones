@@ -1,12 +1,12 @@
 {
   "files": {
-    "main.css": "/casa-colchones/static/css/main.79fd8dbf.css",
-    "main.js": "/casa-colchones/static/js/main.b60710cf.js",
+    "main.css": "/casa-colchones/static/css/main.850fd8bd.css",
+    "main.js": "/casa-colchones/static/js/main.a75e3e56.js",
     "static/media/logo-mark.svg": "/casa-colchones/static/media/logo-mark.b03b25a2780044a85dc09ca9cb522639.svg",
     "index.html": "/casa-colchones/index.html"
   },
   "entrypoints": [
-    "static/css/main.79fd8dbf.css",
-    "static/js/main.b60710cf.js"
+    "static/css/main.850fd8bd.css",
+    "static/js/main.a75e3e56.js"
   ]
 }
