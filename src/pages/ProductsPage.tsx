@@ -1,8 +1,10 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { Fragment, useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X, SearchX } from 'lucide-react';
 import { useProducts } from '../contexts/ProductContext';
 import { FILTER_CHIPS } from '../components/IconComponents';
+import { CHIP_GROUP_STARTS } from '../constants';
+import { ChipFilter, isChipActive, matchesChips, toggleChip } from '../filters';
 import ProductCard from '../components/public/ProductCard';
 import { formatARS, productWidth, WIDTH_OPTIONS } from '../components/public/storefront';
 
@@ -14,7 +16,12 @@ const ProductsPage: React.FC = () => {
   const { products, loading } = useProducts();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const activeFilter = searchParams.get('cat') || 'TODOS';
+  // Los enlaces viejos usaban ?cat=ESPUMA o ?cat=RESORTES
+  const catParam = searchParams.get('cat') || '';
+  const isOldMaterialLink = catParam === 'ESPUMA' || catParam === 'RESORTES';
+  const category = isOldMaterialLink ? '' : catParam;
+  const material = isOldMaterialLink ? catParam : searchParams.get('material') || '';
+  const chipFilter: ChipFilter = useMemo(() => ({ category, material }), [category, material]);
   const sortParam = searchParams.get('sort') as SortKey | null;
   const sortBy: SortKey = sortParam && SORT_KEYS.includes(sortParam) ? sortParam : 'newest';
   const widthParam = searchParams.get('medida') || '';
@@ -43,18 +50,7 @@ const ProductsPage: React.FC = () => {
 
   // Todos los filtros menos la medida: sirve para contar cuántos hay de cada una
   const baseProducts = useMemo(() => {
-    let filtered = products;
-
-    if (activeFilter !== 'TODOS') {
-      if (activeFilter === 'RESORTES' || activeFilter === 'ESPUMA') {
-        const needle = activeFilter === 'RESORTES' ? 'resortes' : 'espuma';
-        filtered = filtered.filter(
-          (p) => (p.tipo === 'COLCHONES' || p.tipo === 'SOMMIERS') && p.subtipo.toLowerCase().includes(needle)
-        );
-      } else {
-        filtered = filtered.filter((p) => p.tipo === activeFilter);
-      }
-    }
+    let filtered = products.filter((p) => matchesChips(p, chipFilter));
 
     const q = searchQuery.trim().toLowerCase();
     if (q) {
@@ -70,7 +66,7 @@ const ProductsPage: React.FC = () => {
     }
 
     return filtered.filter((p) => p.precioContado >= priceRange[0] && p.precioContado <= priceRange[1]);
-  }, [activeFilter, searchQuery, priceRange, products]);
+  }, [chipFilter, searchQuery, priceRange, products]);
 
   const widthCounts = useMemo(() => {
     const counts = new Map<number, number>();
@@ -104,11 +100,21 @@ const ProductsPage: React.FC = () => {
   // Volver a la primera "página" al cambiar filtros
   useEffect(() => {
     setVisible(PAGE_SIZE);
-  }, [activeFilter, searchQuery, priceRange, selectedWidths, sortBy]);
+  }, [chipFilter, searchQuery, priceRange, selectedWidths, sortBy]);
 
   const priceFiltered = priceRange[0] > 0 || priceRange[1] < maxPrice;
   const sideFiltered = priceFiltered || selectedWidths.length > 0;
-  const hasFilters = activeFilter !== 'TODOS' || !!searchQuery.trim() || sideFiltered;
+  const hasFilters = !!category || !!material || !!searchQuery.trim() || sideFiltered;
+
+  const selectChip = (chipId: string) => {
+    const next = toggleChip(chipFilter, chipId);
+    const params = new URLSearchParams(searchParams);
+    if (next.category) params.set('cat', next.category);
+    else params.delete('cat');
+    if (next.material) params.set('material', next.material);
+    else params.delete('material');
+    setSearchParams(params, { replace: true });
+  };
 
   const toggleWidth = (width: number) => {
     const next = selectedWidths.includes(width)
@@ -123,7 +129,11 @@ const ProductsPage: React.FC = () => {
     setSearchParams(new URLSearchParams(), { replace: true });
   };
 
-  const activeLabel = FILTER_CHIPS.find((c) => c.id === activeFilter)?.label;
+  const chipLabel = (id: string) => FILTER_CHIPS.find((c) => c.id === id)?.label;
+  const title =
+    category && material
+      ? `${chipLabel(category)} de ${chipLabel(material)?.toLowerCase()}`
+      : chipLabel(category || material) || 'Todo para tu descanso';
 
   // Mismo contenido en la columna izquierda (escritorio) y en el panel (móvil)
   const filterPanel = (
@@ -208,7 +218,7 @@ const ProductsPage: React.FC = () => {
         <div className="relative mx-auto max-w-site px-5 pb-14 pt-12 sm:px-8 sm:pt-16">
           <p className="text-base font-medium text-honey-300">Catálogo</p>
           <h1 className="mt-3 max-w-2xl text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-5xl">
-            {activeFilter === 'TODOS' ? 'Todo para tu descanso' : activeLabel}
+            {title}
           </h1>
           <p className="mt-4 max-w-xl text-base text-white/80">
             Precios actualizados de contado y con tarjeta. Buscá por nombre, medida o código.
@@ -243,11 +253,12 @@ const ProductsPage: React.FC = () => {
           <div className="no-scrollbar -mx-1 flex flex-1 gap-2 overflow-x-auto px-1 py-1">
             {FILTER_CHIPS.map((chip) => {
               const Icon = chip.icon;
-              const isActive = activeFilter === chip.id;
+              const isActive = isChipActive(chipFilter, chip.id);
               return (
+                <Fragment key={chip.id}>
+                {CHIP_GROUP_STARTS.includes(chip.id) && <span aria-hidden className="my-2 w-px shrink-0 bg-sage-300" />}
                 <button
-                  key={chip.id}
-                  onClick={() => updateParam('cat', chip.id, 'TODOS')}
+                  onClick={() => selectChip(chip.id)}
                   aria-pressed={isActive}
                   className={`flex shrink-0 items-center gap-2.5 rounded-full px-5 py-3 text-base font-semibold transition active:scale-[0.97] ${
                     isActive
@@ -258,6 +269,7 @@ const ProductsPage: React.FC = () => {
                   <Icon className="h-5 w-5" />
                   {chip.label}
                 </button>
+                </Fragment>
               );
             })}
           </div>

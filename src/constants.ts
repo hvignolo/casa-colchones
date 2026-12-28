@@ -58,6 +58,9 @@ export const FILTER_IDS = {
   OTROS: 'OTROS'
 } as const;
 
+/** Chips que abren un grupo nuevo (se dibuja un separador antes). */
+export const CHIP_GROUP_STARTS: string[] = ['COLCHONES', 'RESORTES', 'RESPALDOS'];
+
 /**
  * Configuración básica de los chips de filtros (ACTUALIZADA con nuevos iconos)
  * Los iconos se asignarán en el componente que los use

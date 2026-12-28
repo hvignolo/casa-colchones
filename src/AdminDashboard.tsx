@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { Fragment, useState, useMemo, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Search,
@@ -17,6 +17,9 @@ import { Product, StoreData } from "./types";
 import { defaultProducts } from "./defaultProducts";
 import { DashboardMetrics } from "./components/admin/DashboardMetrics";
 import { FILTER_CHIPS } from "./components/IconComponents";
+import { CHIP_GROUP_STARTS } from "./constants";
+import { ChipFilter, NO_FILTER, isChipActive, matchesChips, toggleChip } from "./filters";
+import { productWidth, WIDTH_OPTIONS } from "./components/public/storefront";
 import {
   TARJETA_FACTOR,
   SUCCESS_MESSAGES,
@@ -75,7 +78,8 @@ const AdminDashboard: React.FC = () => {
 
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState("TODOS");
+  const [chipFilter, setChipFilter] = useState<ChipFilter>(NO_FILTER);
+  const [selectedWidths, setSelectedWidths] = useState<number[]>([]);
   const [showSettings, setShowSettings] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
   const [showCartola, setShowCartola] = useState(false);
@@ -196,7 +200,8 @@ const AdminDashboard: React.FC = () => {
 
       logout();
       setSearchQuery("");
-      setActiveFilter("TODOS");
+      setChipFilter(NO_FILTER);
+      setSelectedWidths([]);
       setShowSettings(false);
       setSelectedProduct(null);
       navigate("/admin/login");
@@ -482,18 +487,9 @@ const AdminDashboard: React.FC = () => {
 
   const filterChips = FILTER_CHIPS;
 
-  const filteredProducts = useMemo(() => {
-    let filtered = products;
-
-    if (activeFilter !== "TODOS") {
-      if (activeFilter === "RESORTES") {
-        filtered = filtered.filter(p => (p.tipo === 'COLCHONES' || p.tipo === 'SOMMIERS') && p.subtipo.toLowerCase().includes("resortes"));
-      } else if (activeFilter === "ESPUMA") {
-        filtered = filtered.filter(p => (p.tipo === 'COLCHONES' || p.tipo === 'SOMMIERS') && p.subtipo.toLowerCase().includes("espuma"));
-      } else {
-        filtered = filtered.filter((product) => product.tipo === activeFilter);
-      }
-    }
+  // Todos los filtros menos la medida: sirve para contar cuántos hay de cada una
+  const baseProducts = useMemo(() => {
+    let filtered = products.filter((p) => matchesChips(p, chipFilter));
 
     if (searchQuery.trim()) {
       filtered = filtered.filter(
@@ -507,7 +503,29 @@ const AdminDashboard: React.FC = () => {
     }
 
     return filtered;
-  }, [activeFilter, searchQuery, products]);
+  }, [chipFilter, searchQuery, products]);
+
+  const widthCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    baseProducts.forEach((p) => {
+      const width = productWidth(p.medidas);
+      if (width !== null) counts.set(width, (counts.get(width) || 0) + 1);
+    });
+    return counts;
+  }, [baseProducts]);
+
+  const filteredProducts = useMemo(
+    () =>
+      selectedWidths.length
+        ? baseProducts.filter((p) => selectedWidths.includes(productWidth(p.medidas) as number))
+        : baseProducts,
+    [baseProducts, selectedWidths]
+  );
+
+  const toggleWidth = (width: number) =>
+    setSelectedWidths((prev) =>
+      prev.includes(width) ? prev.filter((w) => w !== width) : [...prev, width]
+    );
 
   const handleDeleteProduct = async (id: number) => {
     if (window.confirm(CONFIRMATION_MESSAGES.DELETE_PRODUCT)) {
@@ -838,12 +856,14 @@ const AdminDashboard: React.FC = () => {
         <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
           {filterChips.map((chip) => {
             const IconComponent = chip.icon;
-            const isActive = activeFilter === chip.id;
+            const isActive = isChipActive(chipFilter, chip.id);
 
             return (
+              <Fragment key={chip.id}>
+              {CHIP_GROUP_STARTS.includes(chip.id) && <span aria-hidden className="my-1.5 w-px shrink-0 bg-gray-300" />}
               <button
-                key={chip.id}
-                onClick={() => setActiveFilter(chip.id)}
+                onClick={() => setChipFilter((prev) => toggleChip(prev, chip.id))}
+                aria-pressed={isActive}
                 className={`flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap transition-all ${isActive
                   ? "bg-sage-600 text-white shadow-md"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200"
@@ -851,6 +871,29 @@ const AdminDashboard: React.FC = () => {
               >
                 <IconComponent className="w-4 h-4" />
                 <span className="text-sm font-medium">{chip.label}</span>
+              </button>
+              </Fragment>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Medida (ancho)">
+          <span className="shrink-0 text-sm font-medium text-gray-500">Medida</span>
+          {WIDTH_OPTIONS.map((width) => {
+            const count = widthCounts.get(width) || 0;
+            const isActive = selectedWidths.includes(width);
+            return (
+              <button
+                key={width}
+                onClick={() => toggleWidth(width)}
+                disabled={count === 0 && !isActive}
+                aria-pressed={isActive}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-all disabled:opacity-40 ${isActive
+                  ? "bg-sage-600 text-white shadow-md"
+                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+              >
+                {width} cm <span className="text-xs opacity-70">({count})</span>
               </button>
             );
           })}
