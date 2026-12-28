@@ -155,9 +155,11 @@ IMG = {  # imágenes genéricas ya usadas en la base (se reemplazan desde el pan
     "SOMMIERS": "https://images.unsplash.com/photo-1505693314120-0d443641fde1?w=500&h=400&fit=crop",
 }
 
-# Fotos reales por modelo (recortadas de la web de Superspuma; viven en public/productos/superespuma/)
+# Fotos reales por modelo (recortadas de la web y del catálogo de Superspuma; viven en public/productos/superespuma/)
 FOTOS_BASE = "https://hvignolo.github.io/casa-colchones/productos/superespuma/"
-FOTO = {"NILO PILLOW": "nilo", "HARMONY": "harmony", "SS30": "ss30", "SUPER FIRME": "superfirme", "TITANIUM": "titanium"}
+FOTO = {"NILO PILLOW": "nilo", "HARMONY": "harmony", "SS30": "ss30", "SUPER FIRME": "superfirme", "TITANIUM": "titanium",
+        "NEW PAMPA": "newpampa", "JORDAN": "jordan", "JORDAN EURO": "jordaneuro",
+        "LUNA SOFT 20": "lunasoft", "LUNA SOFT 25": "lunasoft"}
 def foto(modelo, tipo):
     return f"{FOTOS_BASE}{FOTO[modelo]}.jpg" if modelo in FOTO else IMG[tipo]
 
